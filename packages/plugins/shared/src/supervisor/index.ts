@@ -1651,6 +1651,9 @@ class RunSupervisor {
                   span.addEvent("runReport failcount is not 0, exiting early");
 
                   if (this.continueOnError === false) {
+                    // Dependants can never start once this node is done
+                    // and unsuccessful, so cancel them or the run hangs.
+                    cancelDependentJobs();
                     return false;
                   }
                 }
