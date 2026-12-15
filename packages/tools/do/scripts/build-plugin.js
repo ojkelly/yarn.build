@@ -46,7 +46,9 @@ function buildPlugin() {
       silent: false,
     });
   } catch (err) {
+    console.error(`build-plugin: failed to patch ${bundlePath}`);
     console.error(err);
+    process.exit(1);
   }
 }
 
