@@ -53,4 +53,11 @@ describe("tools/do bin/script.js", () => {
     expect(result.stdout).toMatch(/ran out of memory/);
     expect(result.status).toBe(1);
   });
+
+  it("passes only the arguments after the script name to the script", () => {
+    const result = runDo("echo-args", "a", "b");
+
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toStrictEqual(["a", "b"]);
+  });
 });

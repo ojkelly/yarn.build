@@ -23,6 +23,8 @@ const scriptIndex = args.findIndex(
 );
 const script = scriptIndex === -1 ? args[0] : args[scriptIndex];
 const nodeArgs = scriptIndex > 0 ? args.slice(0, scriptIndex) : [];
+// arguments after the script name; when the name is args[0] it is not one
+const scriptArgs = args.slice(scriptIndex === -1 ? 1 : scriptIndex + 1);
 
 let scripts = [];
 let bash = [];
@@ -59,7 +61,7 @@ fs.readdir(directoryPath, function (err, files) {
       process.execPath,
       nodeArgs
         .concat(require.resolve(directoryPath + script))
-        .concat(args.slice(scriptIndex + 1)),
+        .concat(scriptArgs),
 
       { stdio: "inherit" },
     );
