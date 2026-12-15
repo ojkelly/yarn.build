@@ -33,6 +33,13 @@ import { SpanStatusCode, Context, trace, Attributes } from "@opentelemetry/api";
 
 import { Tracer, Attribute } from "@ojkelly/yarn-build-shared/src/tracing";
 
+// The --continue-on-error flag wins when given; otherwise `bail` from
+// .yarnbuildrc.yml decides (bail: true stops on the first error).
+export const resolveContinueOnError = (
+  flag: boolean | undefined,
+  bail: boolean,
+): boolean => flag ?? !bail;
+
 export default class Build extends BaseCommand {
   static paths = [[`build`]];
 
@@ -65,8 +72,8 @@ export default class Build extends BaseCommand {
     description: `is the maximum number of jobs that can run at a time, defaults to the number of logical CPUs on the current machine.`,
   });
 
-  continueOnError = Option.Boolean("--continue-on-error", false, {
-    description: `if a job fails, continue with the rest`,
+  continueOnError = Option.Boolean("--continue-on-error", {
+    description: `if a job fails, continue with the rest. Defaults to the inverse of \`bail\` in .yarnbuildrc.yml.`,
   });
 
   failFast = Option.Boolean("--fail-fast", false, {
@@ -256,8 +263,10 @@ export default class Build extends BaseCommand {
 
         const pluginConfiguration = await GetPluginConfiguration(configuration);
 
-        this.continueOnError =
-          this.continueOnError ?? !pluginConfiguration.bail;
+        const continueOnError = resolveContinueOnError(
+          this.continueOnError,
+          pluginConfiguration.bail,
+        );
 
         // Safe to run because the input string is validated by clipanion using the schema property
         const maxConcurrency =
@@ -361,7 +370,7 @@ export default class Build extends BaseCommand {
               ignoreRunCache: this.ignoreBuildCache,
               verbose: this.verbose,
               concurrency: maxConcurrency,
-              continueOnError: this.continueOnError,
+              continueOnError,
               excludeWorkspacePredicate,
               ignoreDependencies: this.ignoreDependencies,
               failFast: this.failFast,
