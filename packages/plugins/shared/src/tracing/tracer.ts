@@ -99,15 +99,10 @@ export class Tracer {
     // get a new context with this span
     const newCtx = trace.setSpan(ctx, span);
 
-    // Run the callback function
+    // Await every result, so a plain function returning a promise keeps the
+    // span open until it settles and its rejection is recorded.
     try {
-      if (fn.constructor.name === "AsyncFunction") {
-        // handle async/promises
-        return await fn({ span, ctx: newCtx });
-      } else {
-        // handle function
-        return fn({ span, ctx: newCtx });
-      }
+      return await fn({ span, ctx: newCtx });
     } catch (err) {
       if (typeof err === "string" || err instanceof Error) {
         this.recordException(span, err);
@@ -115,14 +110,12 @@ export class Tracer {
       if (!opts.supressExceptions) {
         throw err;
       }
+
+      return undefined as Awaited<ReturnType<F>>;
     } finally {
       // always end the span, otherwise it's not recorded
       span.end();
     }
-
-    // This should never happen, but it could so we need to throw an exception
-    // here, as it's undefined behaviour otherwise
-    throw new Error("Unknown error");
   }
 
   // Wrap an inline chunk of code in a span.
