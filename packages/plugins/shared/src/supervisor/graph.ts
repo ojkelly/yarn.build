@@ -303,6 +303,12 @@ class Node {
       }
 
       return callback(ctx, Node.cancelDependentJobs(this)).then((success) => {
+        // A dependant can never start once a dependency has failed, so
+        // cancel dependants here or the run waits on them forever.
+        if (!success) {
+          Node.cancelDependentJobs(this)();
+        }
+
         runLog[this.id] = { done: true, success };
       });
     };

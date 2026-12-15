@@ -7,7 +7,11 @@ import type {
   Workspace,
 } from "@yarnpkg/core";
 import type { PortablePath } from "@yarnpkg/fslib";
-import { RunSupervisor, RunSupervisorReporterEvents } from "./index";
+import {
+  RunSupervisor,
+  RunSupervisorReporterEvents,
+  type RunCommandCli,
+} from "./index";
 import type { YarnBuildConfiguration } from "../config";
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -22,6 +26,54 @@ const fakeWorkspace = (name: string): Workspace =>
       scripts: new Map([["build", `build ${name}`]]),
     },
   }) as unknown as Workspace;
+
+// Build a supervisor whose graph holds one node per name, each wired to
+// createRunItem so the real run, fail and skip paths are exercised.
+const setupRun = (
+  names: string[],
+  cli: RunCommandCli,
+  continueOnError: boolean,
+) => {
+  const supervisor = new RunSupervisor({
+    project: {} as Project,
+    report: {} as StreamReport,
+    runCommand: "build",
+    cli,
+    configuration: {} as Configuration,
+    pluginConfiguration: {} as YarnBuildConfiguration,
+    dryRun: false,
+    ignoreRunCache: false,
+    verbose: false,
+    concurrency: 4,
+    continueOnError,
+    excludeWorkspacePredicate: () => false,
+    ignoreDependencies: false,
+    failFast: false,
+  });
+
+  supervisor.runLog = new Map();
+  supervisor.setupRunReporter();
+
+  const graph = supervisor.runGraph;
+  const nodes = Object.fromEntries(
+    names.map((name) => {
+      const workspace = fakeWorkspace(name);
+      const node = graph.addNode(name);
+
+      supervisor.runReporter.emit(
+        RunSupervisorReporterEvents.pending,
+        workspace.relativeCwd,
+        workspace.anchoredLocator,
+        name,
+      );
+      graph.addRunCallback(node, supervisor.createRunItem(workspace));
+
+      return [name, node];
+    }),
+  );
+
+  return { supervisor, graph, nodes };
+};
 
 describe("RunSupervisor", () => {
   it("cancels dependants of packages skipped after a failure", async () => {
@@ -43,43 +95,7 @@ describe("RunSupervisor", () => {
       return code;
     });
 
-    const supervisor = new RunSupervisor({
-      project: {} as Project,
-      report: {} as StreamReport,
-      runCommand: "build",
-      cli,
-      configuration: {} as Configuration,
-      pluginConfiguration: {} as YarnBuildConfiguration,
-      dryRun: false,
-      ignoreRunCache: false,
-      verbose: false,
-      concurrency: 4,
-      continueOnError: false,
-      excludeWorkspacePredicate: () => false,
-      ignoreDependencies: false,
-      failFast: false,
-    });
-
-    supervisor.runLog = new Map();
-    supervisor.setupRunReporter();
-
-    const graph = supervisor.runGraph;
-    const nodes = Object.fromEntries(
-      ["a", "b", "c", "d"].map((name) => {
-        const workspace = fakeWorkspace(name);
-        const node = graph.addNode(name);
-
-        supervisor.runReporter.emit(
-          RunSupervisorReporterEvents.pending,
-          workspace.relativeCwd,
-          workspace.anchoredLocator,
-          name,
-        );
-        graph.addRunCallback(node, supervisor.createRunItem(workspace));
-
-        return [name, node];
-      }),
-    );
+    const { graph, nodes } = setupRun(["a", "b", "c", "d"], cli, false);
 
     nodes.b.addDependency(nodes.c);
     nodes.d.addDependency(nodes.b);
@@ -101,5 +117,63 @@ describe("RunSupervisor", () => {
       "a",
       "c",
     ]);
+  });
+
+  it("cancels transitive dependants of failed packages when continuing on error", async () => {
+    // a exits non-zero and x throws. Their dependants (b, c and y) must be
+    // cancelled, the unrelated package u must still run, and the run must
+    // end with failures recorded.
+    const runs: Record<string, number | Error> = {
+      a: 1,
+      x: new Error("boom"),
+      u: 0,
+      b: 0,
+      c: 0,
+      y: 0,
+    };
+
+    const cli = vi.fn(async (_ctx, _command, cwd: PortablePath) => {
+      await delay(5);
+
+      const result = runs[cwd];
+
+      if (result instanceof Error) {
+        throw result;
+      }
+
+      return result;
+    });
+
+    const { supervisor, graph, nodes } = setupRun(Object.keys(runs), cli, true);
+
+    nodes.b.addDependency(nodes.a);
+    nodes.c.addDependency(nodes.b);
+    nodes.y.addDependency(nodes.x);
+
+    const runLog = await Promise.race([
+      graph.run(context.active(), [nodes.c, nodes.y, nodes.u]),
+      delay(2000).then(() => "timeout" as const),
+    ]);
+
+    expect(runLog).not.toBe("timeout");
+    expect(runLog).toMatchObject({
+      a: { done: true, success: false },
+      b: { done: true, success: false },
+      c: { done: true, success: false },
+      x: { done: true, success: false },
+      y: { done: true, success: false },
+      u: { done: true, success: true },
+    });
+    expect(nodes.b.cancelled).toBe(true);
+    expect(nodes.c.cancelled).toBe(true);
+    expect(nodes.y.cancelled).toBe(true);
+    expect(cli.mock.calls.map(([, , cwd]) => cwd).sort()).toStrictEqual([
+      "a",
+      "u",
+      "x",
+    ]);
+    // supervisor.run() reports success as failCount === 0, and the build
+    // command turns a false result into a non-zero exit code.
+    expect(supervisor.runReport.failCount).toBe(2);
   });
 });
