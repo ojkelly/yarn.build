@@ -89,7 +89,7 @@ export default class Build extends BaseCommand {
   });
 
   onlyGitChanges = Option.Boolean("--changes", false, {
-    description: `only run for packages that were changed in the last commit`,
+    description: `only run for packages changed in the last commit or not yet committed (compared with HEAD~1)`,
   });
 
   onlyGitChangesSinceCommit = Option.String("--since", {
@@ -194,7 +194,7 @@ export default class Build extends BaseCommand {
         } else if (this.onlyGitChanges || this.onlyGitChangesSinceCommit) {
           rootCandidates = await GetChangedWorkspaces({
             root: project.topLevelWorkspace,
-            commit: this.onlyGitChangesSinceCommit ?? "1",
+            commit: this.onlyGitChangesSinceCommit,
           });
         }
 

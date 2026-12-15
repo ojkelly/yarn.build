@@ -116,11 +116,13 @@ and that workspace is being built the command may fail.
 
 ## Git / CI integration
 
-Use the flag `--changes`, to ignore the build cache, and build everything with changes staged or in the last commit.
+Use the flag `--changes`, to ignore the build cache, and build everything with changes in the last commit or not yet committed (`git diff HEAD~1`). It needs at least two commits.
+
+Changed files select the workspace that contains them, and that workspace's dependants. Files outside every other workspace select the root workspace. A git error stops the command with a non-zero exit.
 
 Use `--since-branch main` to ignore the build cache, and build everything with changes based on what git says is different between the current branch and `main` (or another branch of your choosing).
 
-Use `--since ${COMMIT_HASH}` to ignore the build cache, and build everything with changes between the current commit and the provided one.
+Use `--since ${COMMIT_HASH}` to ignore the build cache, and build everything with changes committed since the provided commit (`git diff ${COMMIT_HASH} HEAD`). Changes not yet committed are not included.
 
 #### `query`
 
