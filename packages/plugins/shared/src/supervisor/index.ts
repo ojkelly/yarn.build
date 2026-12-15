@@ -1300,6 +1300,23 @@ class RunSupervisor {
     return output;
   };
 
+  // Totals for the final summary, derived from the run report and graph.
+  getSummaryCounts = (): {
+    total: number;
+    upToDate: number;
+    cancelled: number;
+  } => {
+    const { successCount, failCount, ignoredCount, skipCount } = this.runReport;
+    const total = this.runGraph.runSize - ignoredCount;
+    // cancelled nodes never run, so no reporter event counts them
+    const cancelled = Object.values(this.runGraph.nodes).filter(
+      (node: Node) => node.cancelled && node.runCallback,
+    ).length;
+    const upToDate = total - failCount - successCount - skipCount - cancelled;
+
+    return { total, upToDate, cancelled };
+  };
+
   generateFinalReport = (): string => {
     if (!isNonInteractive) {
       // Cleanup the processing lines
@@ -1432,12 +1449,8 @@ class RunSupervisor {
     output += "\n" + this.formatHeader("Summary") + "\n";
 
     if (this.runReport.runStart) {
-      const { successCount, failCount, ignoredCount, skipCount } =
-        this.runReport;
-
-      const total = this.runGraph.runSize - ignoredCount;
-
-      const upToDate = total - failCount - successCount - skipCount;
+      const { successCount, failCount, skipCount } = this.runReport;
+      const { total, upToDate, cancelled } = this.getSummaryCounts();
 
       const successString = formatUtils.pretty(
         this.configuration,
@@ -1488,6 +1501,14 @@ class RunSupervisor {
             )}${formatUtils.pretty(this.configuration, w.locator, "IDENT")}\n`;
           }
         });
+      }
+      if (cancelled > 0) {
+        output +=
+          formatUtils.pretty(
+            this.configuration,
+            `Cancelled: ${cancelled}`,
+            "white",
+          ) + "\n";
       }
       output += skippedString + "\n";
       if (this.verbose && skipCount > 0) {

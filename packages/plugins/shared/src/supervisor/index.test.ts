@@ -142,6 +142,16 @@ describe("RunSupervisor", () => {
     );
 
     expect(rerun).toStrictEqual({ a: true, b: true, c: false, d: true });
+
+    // let queued reporter updates finish before reading the totals
+    await supervisor.runReport.mutex(() => undefined);
+
+    // the cancelled d did not run, so it is not up to date
+    expect(supervisor.getSummaryCounts()).toStrictEqual({
+      total: 4,
+      upToDate: 0,
+      cancelled: 1,
+    });
   });
 
   it("cancels transitive dependants of failed packages when continuing on error", async () => {
