@@ -19,7 +19,18 @@ describe("Simple dependency graph", () => {
     C.addDependency(D);
     C.addDependency(E);
 
-    await graph.checkCyclical(A);
+    // D and E are reached through more than one path (a diamond), which must
+    // not be reported as a cycle.
+    expect(() => graph.checkCyclical(A)).not.toThrow();
+    expect(Object.keys(graph.nodes).sort()).toStrictEqual([
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+    ]);
+    expect(Object.keys(A.dependencies).sort()).toStrictEqual(["B", "D"]);
+    expect(Object.keys(D.dependents).sort()).toStrictEqual(["A", "C"]);
   });
 
   it("can detect cyclic dependencies", async () => {
@@ -206,7 +217,18 @@ describe("Simple dependency graph", () => {
 
     await graph.run(context.active(), [A, F, J, N, R]);
 
-    expect(runOrder.sort()).toStrictEqual([...new Set(nodes.map((n) => n.id))]);
+    // every node runs exactly once
+    expect([...runOrder].sort()).toStrictEqual(nodes.map((n) => n.id).sort());
+
+    // every dependency runs before each of its dependants
+    for (const node of nodes) {
+      for (const dep of Object.values(node.dependencies)) {
+        expect(
+          runOrder.indexOf(dep.id),
+          `${dep.id} should run before ${node.id}`,
+        ).toBeLessThan(runOrder.indexOf(node.id));
+      }
+    }
   });
 
   it("does not hang when a failing dependency cancels its dependents", async () => {
