@@ -66,7 +66,7 @@ fs.readdir(directoryPath, function (err, files) {
 
     if (result.signal) {
       if (result.signal === "SIGKILL") {
-        console.log(killed);
+        console.log(messages.killed);
       } else if (result.signal === "SIGTERM") {
         console.log(messages.failed);
       }
