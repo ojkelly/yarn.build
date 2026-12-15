@@ -9,7 +9,7 @@ import {
   structUtils,
 } from "@yarnpkg/core";
 import { PortablePath } from "@yarnpkg/fslib";
-import { Command, Option, Usage } from "clipanion";
+import { Command, Option, Usage, UsageError } from "clipanion";
 import path from "path";
 import micromatch from "micromatch";
 import { cpus } from "os";
@@ -39,6 +39,25 @@ export const resolveContinueOnError = (
   flag: boolean | undefined,
   bail: boolean,
 ): boolean => flag ?? !bail;
+
+// -m / --max-concurrency must be a positive integer; omitted uses `fallback`
+// (the number of CPUs).
+export const resolveMaxConcurrency = (
+  value: string | undefined,
+  fallback: number,
+): number => {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (!/^[1-9][0-9]*$/.test(value)) {
+    throw new UsageError(
+      `--max-concurrency must be a positive integer, got "${value}"`,
+    );
+  }
+
+  return Number(value);
+};
 
 export default class Build extends BaseCommand {
   static paths = [[`build`]];
@@ -268,11 +287,10 @@ export default class Build extends BaseCommand {
           pluginConfiguration.bail,
         );
 
-        // Safe to run because the input string is validated by clipanion using the schema property
-        const maxConcurrency =
-          this.maxConcurrency === undefined
-            ? cpus().length
-            : parseInt(this.maxConcurrency);
+        const maxConcurrency = resolveMaxConcurrency(
+          this.maxConcurrency,
+          cpus().length,
+        );
 
         rootSpan.setAttributes({
           [Attribute.YARN_BUILD_CONFIG_FOLDERS_INPUT]:
