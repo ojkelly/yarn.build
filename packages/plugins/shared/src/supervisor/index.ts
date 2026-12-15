@@ -1644,7 +1644,8 @@ class RunSupervisor {
                     {
                       checksum: currentRunLog?.checksum,
                       status: RunStatus.skipped,
-                      rerun: false,
+                      // never built, so the next run must build it
+                      rerun: true,
                       command: this.runCommand,
                     },
                   );

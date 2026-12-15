@@ -95,7 +95,21 @@ describe("RunSupervisor", () => {
       return code;
     });
 
-    const { graph, nodes } = setupRun(["a", "b", "c", "d"], cli, false);
+    const { supervisor, graph, nodes } = setupRun(
+      ["a", "b", "c", "d"],
+      cli,
+      false,
+    );
+
+    // Planning records each scheduled package with its new checksum and
+    // rerun: true (see checkIfRunIsRequired).
+    for (const name of ["a", "b", "c", "d"]) {
+      supervisor.runLog!.set(`${name}#build`, {
+        checksum: `new-${name}`,
+        rerun: true,
+        command: "build",
+      });
+    }
 
     nodes.b.addDependency(nodes.c);
     nodes.d.addDependency(nodes.b);
@@ -117,6 +131,17 @@ describe("RunSupervisor", () => {
       "a",
       "c",
     ]);
+
+    // Only c built successfully. Everything else, including the skipped b
+    // and the cancelled d, must be rebuilt by the next run.
+    const rerun = Object.fromEntries(
+      ["a", "b", "c", "d"].map((name) => [
+        name,
+        supervisor.runLog!.get(`${name}#build`)?.rerun,
+      ]),
+    );
+
+    expect(rerun).toStrictEqual({ a: true, b: true, c: false, d: true });
   });
 
   it("cancels transitive dependants of failed packages when continuing on error", async () => {
