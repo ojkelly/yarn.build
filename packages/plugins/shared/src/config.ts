@@ -22,6 +22,22 @@ const isYarnBuildConfiguration = t.isObject({
   ignoreFile: t.isString(),
 });
 
+// Every key in .yarnbuildrc.yml is optional; missing keys take the defaults.
+const isPartialYarnBuildConfiguration = t.isObject({
+  folders: t.isOptional(
+    t.isObject({
+      input: t.isOptional(t.isOneOf([t.isString(), t.isArray(t.isString())])),
+      output: t.isOptional(
+        t.isNullable(t.isOneOf([t.isString(), t.isArray(t.isString())])),
+      ),
+    }),
+  ),
+  exclude: t.isOptional(t.isArray(t.isString())),
+  bail: t.isOptional(t.isBoolean()),
+  hideYarnBuildBadge: t.isOptional(t.isBoolean()),
+  ignoreFile: t.isOptional(t.isString()),
+});
+
 const isYarnBuildManifestConfiguration = t.isObject({
   input: t.isOptional(t.isOneOf([t.isString(), t.isArray(t.isString())])),
   output: t.isOptional(
@@ -64,13 +80,16 @@ async function getConfiguration(
     const errors: string[] = [];
 
     try {
-      const configOnDisk = load(content, { schema: JSON_SCHEMA });
+      // an empty file loads as undefined
+      const configOnDisk = load(content, { schema: JSON_SCHEMA }) ?? {};
 
-      if (isYarnBuildConfiguration(configOnDisk, { errors })) {
-        return configOnDisk;
+      if (isPartialYarnBuildConfiguration(configOnDisk, { errors })) {
+        return configOnDisk as DeepPartial<YarnBuildConfiguration>;
       }
 
-      console.warn(errors);
+      console.warn(
+        `Ignoring ${rcPath} and using the default configuration: ${errors.join("; ")}`,
+      );
     } catch {
       let tip = ``;
 
