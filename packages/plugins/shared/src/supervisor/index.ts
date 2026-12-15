@@ -1059,7 +1059,23 @@ class RunSupervisor {
         this.header = this.generateHeaderString();
 
         // run
-        await this.runGraph.run(ctx, Array.from(this.entrypoints));
+        const graphRunLog = await this.runGraph.run(
+          ctx,
+          Array.from(this.entrypoints),
+        );
+
+        // a run callback that rejected is reported as a failure
+        for (const [relativeCwd, entry] of Object.entries(graphRunLog) as Array<
+          [string, { error?: unknown }]
+        >) {
+          if (entry.error !== undefined) {
+            this.runReporter.emit(
+              RunSupervisorReporterEvents.fail,
+              relativeCwd,
+              entry.error,
+            );
+          }
+        }
 
         await this.runReport.mutex(() => {
           this.runReport.done = true;

@@ -302,15 +302,25 @@ class Node {
         return;
       }
 
-      return callback(ctx, Node.cancelDependentJobs(this)).then((success) => {
+      const finish = (success: boolean, error?: unknown) => {
         // A dependant can never start once a dependency has failed, so
         // cancel dependants here or the run waits on them forever.
         if (!success) {
           Node.cancelDependentJobs(this)();
         }
 
-        runLog[this.id] = { done: true, success };
-      });
+        runLog[this.id] =
+          error === undefined
+            ? { done: true, success }
+            : { done: true, success, error };
+      };
+
+      // A rejecting callback counts as a failure; the error is kept in the
+      // run log instead of becoming an unhandled rejection.
+      return callback(ctx, Node.cancelDependentJobs(this)).then(
+        (success) => finish(success),
+        (error: unknown) => finish(false, error),
+      );
     };
 
     return this;
@@ -347,7 +357,9 @@ class CyclicDependencyError extends Error {
   }
 }
 
-type RunLog = { [id: string]: { success: boolean; done: boolean } };
+type RunLog = {
+  [id: string]: { success: boolean; done: boolean; error?: unknown };
+};
 
 type RunSuccess = boolean;
 type RunCallback = (

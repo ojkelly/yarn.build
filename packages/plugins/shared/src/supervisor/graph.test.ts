@@ -261,4 +261,30 @@ describe("Simple dependency graph", () => {
       C: { done: true, success: false },
     });
   });
+
+  it("marks a node with a rejecting callback as failed and cancels its dependants", async () => {
+    const graph = new Graph();
+    const error = new Error("boom");
+
+    const A = graph.addNode("A").addRunCallback(async () => true);
+    const B = graph.addNode("B").addRunCallback(async () => {
+      throw error;
+    });
+
+    A.addDependency(B);
+
+    const runLog = await Promise.race([
+      graph.run(context.active(), [A]),
+      new Promise<"timeout">((resolve) =>
+        setTimeout(() => resolve("timeout"), 2000),
+      ),
+    ]);
+
+    expect(runLog).not.toBe("timeout");
+    expect(runLog).toMatchObject({
+      A: { done: true, success: false },
+      B: { done: true, success: false, error },
+    });
+    expect(A.cancelled).toBe(true);
+  });
 });
