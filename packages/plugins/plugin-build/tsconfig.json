@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "baseUrl": "./.",
-    "types": []
+    "types": ["node"]
   },
   "exclude": ["packages/*/lib", "packages/yarnpkg-doctor/fixtures"]
 }

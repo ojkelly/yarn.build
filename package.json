@@ -41,21 +41,20 @@
     "typescript": "^5.8.3"
   },
   "devDependencies": {
-    "@types/execa": "^2.0.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.0.3",
     "execa": "^9.6.0",
-    "fs-extra": "^11.3.0",
+    "fs-extra": "^11.4.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.0",
     "oxfmt": "^0.41.0",
-    "oxlint": "^1.56.0",
+    "oxlint": "^1.98.0",
     "replace": "^1.2.2",
-    "rimraf": "^6.0.1",
+    "rimraf": "^6.1.5",
     "shx": "^0.4.0",
     "ts-pnp": "^1.2.0",
-    "vite": "^8.0.1",
-    "vitest": "^4.1.0"
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12"
   },
   "resolutions": {
     "@opentelemetry/api": "^1.9.0",
@@ -87,5 +86,5 @@
   "engines": {
     "node": ">=22.2.0"
   },
-  "packageManager": "yarn@4.13.0"
+  "packageManager": "yarn@4.19.0"
 }

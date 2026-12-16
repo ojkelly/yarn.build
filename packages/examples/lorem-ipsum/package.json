@@ -29,7 +29,7 @@
     "@internal/phrase-lorem-ipsum": "workspace:^",
     "react": "^18.2.0",
     "typescript": "^5.8.3",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.12"
   },
   "devDependencies": {
     "@types/node": "^24.0.3",

@@ -5,10 +5,5 @@ export default defineConfig({
     globals: false,
     environment: "node",
     pool: "vmThreads",
-    poolOptions: {
-      vmThreads: {
-        warnOnHandledErrors: false,
-      },
-    },
   },
 });
