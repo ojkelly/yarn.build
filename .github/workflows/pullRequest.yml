@@ -2,20 +2,23 @@ on: [pull_request]
 
 name: Build and Test
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Enable Corepack
         run: corepack enable
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22.x
+          node-version: ">=22.15.0 <23"
           cache: "yarn"
 
       - name: Check dependencies
@@ -38,7 +41,7 @@ jobs:
         run: |
           yarn test -r --all
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plugins-all
           path: .yarn/plugins/@yarn.build

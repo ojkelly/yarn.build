@@ -5,20 +5,23 @@ on:
 
 name: Latest Release Workflow
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Release Asset
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Enable Corepack
         run: corepack enable
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22.x
+          node-version: ">=22.15.0 <23"
           cache: "yarn"
 
       - name: Build project
@@ -27,10 +30,22 @@ jobs:
           yarn build && \
           yarn build -c build:update
 
-      - uses: "marvinpinto/action-automatic-releases@latest"
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          automatic_release_tag: "latest"
-          prerelease: false
-          files: |
-            .yarn/plugins/@yarn.build/*
+      - name: Publish latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Replace the previous "latest" release and move its tag.
+          # Only "release not found" is tolerated; any other error fails the job.
+          if out=$(gh release view latest 2>&1); then
+            gh release delete latest --cleanup-tag --yes
+          elif [[ "$out" == *"release not found"* ]]; then
+            echo "No existing latest release"
+          else
+            echo "$out" >&2
+            exit 1
+          fi
+          gh release create latest .yarn/plugins/@yarn.build/* \
+            --target "$SHA" \
+            --title "latest" \
+            --generate-notes
