@@ -36,7 +36,7 @@
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=22.2.0"
+    "node": ">=22.15.0"
   },
   "yarn.build": {
     "input": ".",

@@ -82,7 +82,7 @@ The project uses its own `@yarn.build/yarn-plugin-all` plugin for builds. Plugin
 
 ## Constraints
 
-- **Node**: `>=22.2.0`
+- **Node**: `>=22.15.0`
 - **Yarn**: `4.19.0` (via corepack, `packageManager` field)
 - **Module type**: ESM (`"type": "module"`)
 - **TypeScript**: Target ES2022, module Node16

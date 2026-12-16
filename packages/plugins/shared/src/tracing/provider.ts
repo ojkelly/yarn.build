@@ -1,7 +1,4 @@
-import {
-  BasicTracerProvider,
-  BatchSpanProcessor,
-} from "@opentelemetry/sdk-trace-base";
+import { BatchSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
   ATTR_SERVICE_NAME,
@@ -11,11 +8,6 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import type { Tracer, Attributes } from "@opentelemetry/api";
 
 export class TraceProvider {
-  // this is setup as a singleton so that it can only be instantiated once,
-  // as it's called on many times, but never registed globally.
-  // Because it's a plugin, the code might be evaluated but not needed to run.
-  private static _instance: TraceProvider;
-
   private static haveRegisterdExitHandler = false;
 
   // Each package will have it's own provider, so that we can have different
@@ -23,7 +15,7 @@ export class TraceProvider {
   // and even if it doesnt the span represents work done by the command, not
   // by yarn.build. So we setup a map of providers, to ensure we can shutdown
   // and flush the traces on exit.
-  private static providers: Map<string, BasicTracerProvider> = new Map();
+  private static providers: Map<string, TracerProvider> = new Map();
 
   // Shut down every provider, exporting any spans not yet sent.
   public static async flush(): Promise<void> {
@@ -70,7 +62,7 @@ export class TraceProvider {
   private static getTraceProvider(
     name: string,
     version?: string,
-  ): BasicTracerProvider {
+  ): TracerProvider {
     const serviceName = `${name}${version ? `@${version}` : ""}`;
 
     let provider = TraceProvider.providers.get(serviceName);
@@ -89,9 +81,9 @@ export class TraceProvider {
 
     const exporter = new OTLPTraceExporter();
 
-    provider = new BasicTracerProvider({
+    provider = new TracerProvider({
       resource: resourceFromAttributes(resourceOpts),
-      spanProcessors: [new BatchSpanProcessor(exporter)],
+      spanProcessors: [new BatchSpanProcessor({ exporter })],
     });
 
     TraceProvider.providers.set(serviceName, provider);
