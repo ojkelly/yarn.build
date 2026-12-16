@@ -1815,8 +1815,6 @@ class RunSupervisor {
 
                 return false;
               }
-
-              return false;
             },
           ),
       );
