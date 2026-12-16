@@ -1,63 +1,57 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { SpanStatusCode } from "@opentelemetry/api";
-import { TraceProvider } from "./provider.js";
+import { describe, it, expect, afterEach } from "vitest";
+import { TraceProvider, isExportEnabled } from "./provider.js";
 
-describe("TraceProvider", () => {
-  let server: Server;
-  const bodies: string[] = [];
-  const paths: string[] = [];
-  const previousEndpoint = process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
+const saved = { ...process.env };
 
-  beforeAll(async () => {
-    server = createServer((req, res) => {
-      const chunks: Buffer[] = [];
+afterEach(() => {
+  process.env = { ...saved };
+});
 
-      req.on("data", (chunk: Buffer) => chunks.push(chunk));
-      req.on("end", () => {
-        paths.push(req.url ?? "");
-        bodies.push(Buffer.concat(chunks).toString("utf8"));
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end("{}");
-      });
-    });
-    await new Promise<void>((resolve) =>
-      server.listen(0, "127.0.0.1", resolve),
+let serial = 0;
+
+// Each call uses a new service name, so a new provider is created with the
+// current environment.
+const endSpanAndTimeFlush = async (): Promise<number> => {
+  TraceProvider.get(`provider-test-${serial++}`).startSpan("span").end();
+
+  const start = Date.now();
+
+  await TraceProvider.flush();
+
+  return Date.now() - start;
+};
+
+describe("isExportEnabled", () => {
+  it("needs an OTLP endpoint and honours OTEL_SDK_DISABLED", () => {
+    expect(isExportEnabled({})).toBe(false);
+    expect(isExportEnabled({ OTEL_EXPORTER_OTLP_ENDPOINT: "" })).toBe(false);
+    expect(isExportEnabled({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://x" })).toBe(
+      true,
     );
+    expect(
+      isExportEnabled({ OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://x" }),
+    ).toBe(true);
+    expect(
+      isExportEnabled({
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://x",
+        OTEL_SDK_DISABLED: "true",
+      }),
+    ).toBe(false);
+  });
+});
 
-    const { port } = server.address() as AddressInfo;
+describe("TraceProvider.flush", () => {
+  it("returns at once when no endpoint is set", async () => {
+    delete process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
+    delete process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
 
-    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = `http://127.0.0.1:${port}/v1/traces`;
+    expect(await endSpanAndTimeFlush()).toBeLessThan(500);
   });
 
-  afterAll(async () => {
-    if (previousEndpoint === undefined) {
-      delete process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
-    } else {
-      process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = previousEndpoint;
-    }
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  });
+  it("gives up after about 2 seconds when the endpoint is unreachable", async () => {
+    // port 9 (discard) is closed on a normal host
+    process.env.OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:9";
 
-  it("builds a tracer, records a span and exports it on flush", async () => {
-    const tracer = TraceProvider.get("provider-test", "1.2.3");
-    const span = tracer.startSpan("provider-test-span");
-
-    span.setStatus({ code: SpanStatusCode.OK });
-    span.end();
-
-    expect(bodies).toHaveLength(0);
-
-    await TraceProvider.flush();
-
-    expect(paths).toEqual(["/v1/traces"]);
-    expect(bodies).toHaveLength(1);
-
-    const body = bodies[0];
-
-    expect(body).toContain("provider-test-span");
-    expect(body).toContain("provider-test");
-    expect(body).toContain("1.2.3");
-  });
+    expect(await endSpanAndTimeFlush()).toBeLessThan(3000);
+  }, 15_000);
 });

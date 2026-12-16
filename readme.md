@@ -49,6 +49,8 @@ receivers:
 
 And set the appropirate envar for example `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` if you are running the collector on the same host as you're running yarn.build.
 
+Nothing is sent unless `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set to a non-empty value. `OTEL_SDK_DISABLED=true` turns sending off. If the collector cannot be reached, yarn.build waits at most about 2 seconds for it before exiting.
+
 NOTE: yarn.build doesn't currently support the `grpc` endpoint.
 
 </details>
