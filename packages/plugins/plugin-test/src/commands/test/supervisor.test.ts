@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { formatTimestampDifference } from "@ojkelly/yarn-build-shared/src/supervisor";
+import { formatTimestampDifference } from "@ojkelly/yarn-build-shared/src/supervisor/index.js";
 
 test(`ensure formatTimestampDifference copes with a variety of time ranges`, () => {
   const from = 0;

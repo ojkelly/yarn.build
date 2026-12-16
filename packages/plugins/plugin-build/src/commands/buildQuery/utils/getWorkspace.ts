@@ -1,5 +1,5 @@
 import { Project, Workspace } from "@yarnpkg/core";
-import { Maybe } from "../../../types";
+import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
 import { getName } from "./getName.js";
 
 export interface GetWorkspaceProps {

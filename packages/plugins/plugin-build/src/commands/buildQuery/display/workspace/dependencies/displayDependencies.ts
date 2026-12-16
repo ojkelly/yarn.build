@@ -2,8 +2,8 @@ import { Project, Workspace } from "@yarnpkg/core";
 import {
   getInternalDependencies,
   getName,
-} from "@yarn.build/yarn-plugin-build/src/commands/buildQuery/utils";
-import { Maybe } from "@ojkelly/yarn-build-shared/dist/types";
+} from "@yarn.build/yarn-plugin-build/src/commands/buildQuery/utils/index.js";
+import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
 import { displayDependency } from "./displayDependency.js";
 import { DisplayFormatType } from "../../index.js";
 

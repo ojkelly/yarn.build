@@ -32,12 +32,7 @@ import {
   terminateAllChildProcesses,
 } from "./terminate/index.js";
 import { SpanStatusCode } from "@opentelemetry/api";
-import {
-  Tracer,
-  Context,
-  Attribute,
-  TraceProvider,
-} from "@ojkelly/yarn-build-shared/src/tracing";
+import { Tracer, Context, Attribute, TraceProvider } from "../tracing/index.js";
 import { parseTsconfig } from "get-tsconfig";
 import objectHash from "object-hash";
 

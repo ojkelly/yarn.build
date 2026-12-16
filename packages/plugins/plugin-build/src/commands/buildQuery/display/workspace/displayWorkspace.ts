@@ -1,5 +1,5 @@
 import { Project, Workspace } from "@yarnpkg/core";
-import { Maybe } from "../../../../types";
+import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
 import { DisplayFormatType } from "../index.js";
 import { displayDependencies } from "./dependencies/index.js";
 import { displayName } from "./displayName.js";

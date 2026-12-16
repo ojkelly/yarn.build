@@ -1,4 +1,4 @@
-import { Tracer, Context } from "@ojkelly/yarn-build-shared/src/tracing";
+import { Tracer, Context } from "../tracing/index.js";
 
 class Graph {
   tracer: Tracer = Tracer.getInstance("yarn.build");

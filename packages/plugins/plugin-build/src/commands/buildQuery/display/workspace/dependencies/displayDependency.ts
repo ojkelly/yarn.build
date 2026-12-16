@@ -1,6 +1,6 @@
 import { FormatType, Project, Workspace } from "@yarnpkg/core";
 import { getWorkspaceByName } from "../../../utils/index.js";
-import { Maybe } from "src/types";
+import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
 import { displayWorkspace } from "../displayWorkspace.js";
 import { paddingLeft } from "../../paddingLeft.js";
 import { DisplayFormatType } from "../../index.js";

@@ -1,5 +1,5 @@
 import { Ident } from "@yarnpkg/core";
-import { Maybe } from "../../../types";
+import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
 
 export const getName = (value: Maybe<Ident>): string => {
   if (value == null) {

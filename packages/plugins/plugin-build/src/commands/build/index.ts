@@ -18,20 +18,23 @@ import { EventEmitter } from "events";
 import {
   GetPluginConfiguration,
   PLUGIN_VERSION,
-} from "@ojkelly/yarn-build-shared/src/config";
+} from "@ojkelly/yarn-build-shared/src/config.js";
 import RunSupervisor, {
   RunSupervisorReporterEvents,
   RunCommandCli,
-} from "@ojkelly/yarn-build-shared/src/supervisor";
+} from "@ojkelly/yarn-build-shared/src/supervisor/index.js";
 
-import { GetChangedWorkspaces } from "@ojkelly/yarn-build-shared/src/changes";
+import { GetChangedWorkspaces } from "@ojkelly/yarn-build-shared/src/changes.js";
 
-import { addTargets } from "@ojkelly/yarn-build-shared/src/supervisor/workspace";
-import { terminateProcess } from "@ojkelly/yarn-build-shared/src/supervisor/terminate";
+import { addTargets } from "@ojkelly/yarn-build-shared/src/supervisor/workspace.js";
+import { terminateProcess } from "@ojkelly/yarn-build-shared/src/supervisor/terminate/index.js";
 
 import { SpanStatusCode, Context, trace, Attributes } from "@opentelemetry/api";
 
-import { Tracer, Attribute } from "@ojkelly/yarn-build-shared/src/tracing";
+import {
+  Tracer,
+  Attribute,
+} from "@ojkelly/yarn-build-shared/src/tracing/index.js";
 
 // The --continue-on-error flag wins when given; otherwise `bail` from
 // .yarnbuildrc.yml decides (bail: true stops on the first error).
