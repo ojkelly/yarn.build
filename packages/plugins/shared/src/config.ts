@@ -80,8 +80,12 @@ async function getConfiguration(
     const errors: string[] = [];
 
     try {
-      // an empty file loads as undefined
-      const configOnDisk = load(content, { schema: JSON_SCHEMA }) ?? {};
+      // js-yaml 5 throws on input with no document, so treat a file holding
+      // only whitespace and comments as an empty configuration
+      const isEmpty = !/^\s*[^\s#]/m.test(content);
+      const configOnDisk = isEmpty
+        ? {}
+        : (load(content, { schema: JSON_SCHEMA }) ?? {});
 
       if (isPartialYarnBuildConfiguration(configOnDisk, { errors })) {
         return configOnDisk as DeepPartial<YarnBuildConfiguration>;

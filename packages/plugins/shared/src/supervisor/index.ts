@@ -1291,7 +1291,7 @@ class RunSupervisor {
       output += outputString;
     }
 
-    for (i; i < this.concurrency + 1; ) {
+    for (i; i < this.concurrency + 1;) {
       output += `${generateIndexString(i++)} ${idleString}\n`;
     }
 

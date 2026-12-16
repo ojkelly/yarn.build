@@ -27,12 +27,12 @@
   },
   "dependencies": {
     "@internal/phrase-lorem-ipsum": "workspace:^",
-    "react": "^18.2.0",
     "typescript": "^5.8.3",
-    "vitest": "^4.1.12"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "devDependencies": {
-    "@types/node": "^24.0.3",
+    "@types/node": "^22.0.0",
     "ts-node": "^10.9.2"
   },
   "engines": {

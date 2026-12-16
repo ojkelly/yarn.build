@@ -10,7 +10,7 @@ process.on("unhandledRejection", (err) => {
 });
 
 const { exec } = require("child_process");
-const spawn = require("cross-spawn");
+const { spawnSync } = require("cross-spawn");
 const path = require("path");
 const fs = require("fs");
 
@@ -57,7 +57,7 @@ fs.readdir(directoryPath, function (err, files) {
   });
 
   if (scripts.includes(script)) {
-    const result = spawn.sync(
+    const result = spawnSync(
       process.execPath,
       nodeArgs
         .concat(require.resolve(directoryPath + script))

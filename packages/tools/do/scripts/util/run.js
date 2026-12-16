@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 "use strict";
 
-const spawn = require("cross-spawn");
+const { spawnSync } = require("cross-spawn");
 
 // TODO: not currently cross platform
 // needs linux, macos, or WSL
@@ -16,7 +16,7 @@ const spawn = require("cross-spawn");
  */
 function run(cmd, args, opts = { env: {} }) {
   console.log(`run: ${cmd} ${args.join(" ")}`);
-  const result = spawn.sync(cmd, args, {
+  const result = spawnSync(cmd, args, {
     stdio: "inherit",
     ...opts,
     env: {
