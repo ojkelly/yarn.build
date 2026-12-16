@@ -25,6 +25,15 @@ export class TraceProvider {
   // and flush the traces on exit.
   private static providers: Map<string, BasicTracerProvider> = new Map();
 
+  // Shut down every provider, exporting any spans not yet sent.
+  public static async flush(): Promise<void> {
+    await Promise.all(
+      Array.from(TraceProvider.providers.values()).map((provider) =>
+        provider.shutdown(),
+      ),
+    );
+  }
+
   public static get(name: string, version?: string): Tracer {
     if (!this.haveRegisterdExitHandler) {
       TraceProvider.registerExitHandler();
@@ -43,18 +52,15 @@ export class TraceProvider {
         console.error(evtOrExitCodeOrError);
       }
       try {
-        await Promise.all(
-          Array.from(TraceProvider.providers.values()).map((provider) =>
-            provider.shutdown(),
-          ),
-        );
+        await TraceProvider.flush();
       } finally {
         process.exit(isNaN(+evtOrExitCodeOrError) ? 1 : +evtOrExitCodeOrError);
       }
     }
 
-    // Handle all the exit codes so that we can shutdown and flush the traces
-    ["beforeExit", "uncaughtException", "SIGINT", "SIGTERM"].forEach((evt) =>
+    // Flush traces on exit. SIGINT and SIGTERM are handled by the run
+    // supervisor, which stops child processes and then calls flush().
+    ["beforeExit", "uncaughtException"].forEach((evt) =>
       process.on(evt, exitHandler),
     );
 

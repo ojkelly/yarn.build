@@ -141,8 +141,6 @@ export default class Build extends BaseCommand {
     `,
   });
 
-  forceQuit = false;
-
   commandType: "build" | "test" = "build";
 
   async execute(): Promise<0 | 1> {
@@ -342,14 +340,6 @@ export default class Build extends BaseCommand {
                   chunk && chunk.toString(),
                 ),
               );
-              if (this.forceQuit) {
-                stdout.destroy();
-                stderr.destroy();
-                stdout.end();
-                stderr.end();
-
-                return 2;
-              }
               try {
                 const exitCode =
                   (await this.cli.run(["run", command], {
@@ -393,13 +383,6 @@ export default class Build extends BaseCommand {
               ignoreDependencies: this.ignoreDependencies,
               failFast: this.failFast,
             });
-
-            supervisor.runReporter.on(
-              RunSupervisorReporterEvents.forceQuit,
-              () => {
-                this.forceQuit = true;
-              },
-            );
 
             await supervisor.setup();
 

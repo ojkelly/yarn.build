@@ -24,12 +24,13 @@ import stripAnsi from "strip-ansi";
 import sliceAnsi from "slice-ansi";
 import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph";
 import { Hansi } from "./hansi";
-import { terminateAllChildProcesses } from "./terminate";
+import { handleRunSignals, terminateAllChildProcesses } from "./terminate";
 import { SpanStatusCode } from "@opentelemetry/api";
 import {
   Tracer,
   Context,
   Attribute,
+  TraceProvider,
 } from "@ojkelly/yarn-build-shared/src/tracing";
 import { parseTsconfig } from "get-tsconfig";
 import objectHash from "object-hash";
@@ -72,7 +73,6 @@ enum RunSupervisorReporterEvents {
   success = "success",
   fail = "fail",
   finish = "finish",
-  forceQuit = "force-quit",
 }
 
 type RunReport = {
@@ -183,6 +183,9 @@ class RunSupervisor {
   planCache: { [key: PortablePath]: boolean } = {};
 
   private hasSetup = false;
+
+  // set when SIGINT or SIGTERM arrives during a run
+  private interrupted = false;
 
   constructor({
     project,
@@ -1058,11 +1061,25 @@ class RunSupervisor {
 
         this.header = this.generateHeaderString();
 
-        // run
-        const graphRunLog = await this.runGraph.run(
-          ctx,
-          Array.from(this.entrypoints),
-        );
+        // On SIGINT or SIGTERM, stop starting packages, stop the running ones
+        // and exit without saving the run log.
+        const removeSignalHandlers = handleRunSignals({
+          onSignal: () => {
+            this.interrupted = true;
+          },
+          flush: () => TraceProvider.flush(),
+        });
+
+        let graphRunLog: Awaited<ReturnType<Graph["run"]>>;
+
+        try {
+          graphRunLog = await this.runGraph.run(
+            ctx,
+            Array.from(this.entrypoints),
+          );
+        } finally {
+          removeSignalHandlers();
+        }
 
         // a run callback that rejected is reported as a failure
         for (const [relativeCwd, entry] of Object.entries(graphRunLog) as Array<
@@ -1087,8 +1104,10 @@ class RunSupervisor {
           process.stdout.write(`\n${finalLine}\n`);
         }
 
-        // commit the run log
-        await this.saveRunLog();
+        // commit the run log, unless a signal stopped the run part way
+        if (!this.interrupted) {
+          await this.saveRunLog();
+        }
 
         return this.runReport.failCount === 0;
       },
@@ -1668,7 +1687,10 @@ class RunSupervisor {
               span.updateName(command);
 
               try {
-                if (this.runReport.failCount !== 0 && !this.continueOnError) {
+                if (
+                  this.interrupted ||
+                  (this.runReport.failCount !== 0 && !this.continueOnError)
+                ) {
                   // We have bailed skip all!
                   this.runReporter.emit(
                     RunSupervisorReporterEvents.skipped,
