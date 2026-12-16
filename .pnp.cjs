@@ -1782,7 +1782,9 @@ const RAW_RUNTIME_STATE =
           ["cross-spawn", "npm:8.0.0"],\
           ["esprima", "npm:4.0.1"],\
           ["fs-extra", "npm:11.4.1"],\
-          ["replace", "npm:1.2.2"]\
+          ["replace", "npm:1.2.2"],\
+          ["vite", "virtual:e1d11c6d66f2e4aa7a0c354b88d67b2705bf50d1ced540a36adad837c3cb55afbb273e4d5e83b09f4699b3686ac60a409001dc2f22c5aa15571f7e28bab9f00a#npm:8.4.4"],\
+          ["vitest", "virtual:e1d11c6d66f2e4aa7a0c354b88d67b2705bf50d1ced540a36adad837c3cb55afbb273e4d5e83b09f4699b3686ac60a409001dc2f22c5aa15571f7e28bab9f00a#npm:5.1.2"]\
         ],\
         "linkType": "SOFT"\
       }]\

@@ -1286,6 +1286,8 @@ __metadata:
     esprima: "npm:^4.0.1"
     fs-extra: "npm:^11.4.1"
     replace: "npm:^1.2.2"
+    vite: "npm:^8.4.4"
+    vitest: "npm:^5.1.2"
   bin:
     do: ./bin/script.js
   languageName: unknown
