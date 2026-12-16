@@ -9,8 +9,8 @@ import type {
   Workspace,
 } from "@yarnpkg/core";
 import { npath } from "@yarnpkg/fslib";
-import { RunSupervisor } from "./index";
-import type { YarnBuildConfiguration } from "../config";
+import { RunSupervisor } from "./index.js";
+import type { YarnBuildConfiguration } from "../config.js";
 
 type RunLog = NonNullable<RunSupervisor["runLog"]>;
 

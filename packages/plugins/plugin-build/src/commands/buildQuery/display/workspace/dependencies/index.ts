@@ -1,1 +1,1 @@
-export * from "./displayDependencies";
+export * from "./displayDependencies.js";

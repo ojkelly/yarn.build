@@ -5,7 +5,7 @@ import os from "os";
 import path from "path";
 import type { Workspace } from "@yarnpkg/core";
 import { npath } from "@yarnpkg/fslib";
-import { GetChangedWorkspaces } from "./changes";
+import { GetChangedWorkspaces } from "./changes.js";
 
 const tempDirs: string[] = [];
 

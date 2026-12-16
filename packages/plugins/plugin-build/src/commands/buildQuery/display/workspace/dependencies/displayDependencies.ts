@@ -4,8 +4,8 @@ import {
   getName,
 } from "@yarn.build/yarn-plugin-build/src/commands/buildQuery/utils";
 import { Maybe } from "@ojkelly/yarn-build-shared/dist/types";
-import { displayDependency } from "./displayDependency";
-import { DisplayFormatType } from "../..";
+import { displayDependency } from "./displayDependency.js";
+import { DisplayFormatType } from "../../index.js";
 
 interface DisplayDependenciesProps {
   workspace: Workspace;

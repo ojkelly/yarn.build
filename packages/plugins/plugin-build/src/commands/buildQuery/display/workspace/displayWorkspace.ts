@@ -1,8 +1,8 @@
 import { Project, Workspace } from "@yarnpkg/core";
 import { Maybe } from "../../../../types";
-import { DisplayFormatType } from "..";
-import { displayDependencies } from "./dependencies";
-import { displayName } from "./displayName";
+import { DisplayFormatType } from "../index.js";
+import { displayDependencies } from "./dependencies/index.js";
+import { displayName } from "./displayName.js";
 
 interface DisplayWorkspaceProps {
   workspace: Workspace;

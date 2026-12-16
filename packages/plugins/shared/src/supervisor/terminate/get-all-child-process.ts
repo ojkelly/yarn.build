@@ -1,6 +1,6 @@
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { getPlatform } from "./get-platform";
+import { getPlatform } from "./get-platform.js";
 
 const execFileAsync = promisify(execFile);
 

@@ -1,9 +1,9 @@
 import { FormatType, Project, Workspace } from "@yarnpkg/core";
-import { getWorkspaceByName } from "../../../utils";
+import { getWorkspaceByName } from "../../../utils/index.js";
 import { Maybe } from "src/types";
-import { displayWorkspace } from "../displayWorkspace";
-import { paddingLeft } from "../../paddingLeft";
-import { DisplayFormatType } from "../..";
+import { displayWorkspace } from "../displayWorkspace.js";
+import { paddingLeft } from "../../paddingLeft.js";
+import { DisplayFormatType } from "../../index.js";
 
 interface DisplayDependencyProps {
   dependency: string;

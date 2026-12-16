@@ -1,1 +1,1 @@
-export * from "./displayWorkspace";
+export * from "./displayWorkspace.js";

@@ -1,6 +1,6 @@
 import { SpanStatusCode, SpanOptions } from "@opentelemetry/api";
 import { parseTraceParent } from "@opentelemetry/core";
-import { TraceProvider } from "./provider";
+import { TraceProvider } from "./provider.js";
 
 import {
   Span,

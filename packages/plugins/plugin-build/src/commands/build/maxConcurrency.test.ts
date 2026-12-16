@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { UsageError } from "clipanion";
-import { resolveMaxConcurrency } from "./index";
+import { resolveMaxConcurrency } from "./index.js";
 
 describe("resolveMaxConcurrency", () => {
   it("uses the fallback when the option is omitted", () => {

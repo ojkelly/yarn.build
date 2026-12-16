@@ -1,5 +1,5 @@
 import { Project, Workspace } from "@yarnpkg/core";
-import { getName } from "./getName";
+import { getName } from "./getName.js";
 
 interface GetInternalDependenciesProps {
   workspace: Workspace;

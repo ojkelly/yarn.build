@@ -11,8 +11,8 @@ import {
   RunSupervisor,
   RunSupervisorReporterEvents,
   type RunCommandCli,
-} from "./index";
-import type { YarnBuildConfiguration } from "../config";
+} from "./index.js";
+import type { YarnBuildConfiguration } from "../config.js";
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

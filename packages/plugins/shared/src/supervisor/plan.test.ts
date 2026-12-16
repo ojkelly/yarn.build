@@ -7,9 +7,9 @@ import type {
   Workspace,
 } from "@yarnpkg/core";
 import type { PortablePath } from "@yarnpkg/fslib";
-import { RunSupervisor } from "./index";
-import { CyclicDependencyError } from "./graph";
-import type { YarnBuildConfiguration } from "../config";
+import { RunSupervisor } from "./index.js";
+import { CyclicDependencyError } from "./graph.js";
+import type { YarnBuildConfiguration } from "../config.js";
 
 type FakePackage = { deps?: string[]; script?: boolean };
 

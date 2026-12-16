@@ -14,7 +14,10 @@ const isNonInteractive =
   isCI || process.env.CLAUDE_CODE === "1" || !process.stdout.isTTY;
 import { cpus } from "os";
 import { Filename, PortablePath, npath, ppath, xfs } from "@yarnpkg/fslib";
-import { getWorkspaceConfiguration, YarnBuildConfiguration } from "../config";
+import {
+  getWorkspaceConfiguration,
+  YarnBuildConfiguration,
+} from "../config.js";
 import { globby } from "globby";
 
 import { EventEmitter } from "events";
@@ -22,9 +25,12 @@ import PLimit, { LimitFunction } from "p-limit";
 import fs from "fs";
 import stripAnsi from "strip-ansi";
 import sliceAnsi from "slice-ansi";
-import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph";
-import { Hansi } from "./hansi";
-import { handleRunSignals, terminateAllChildProcesses } from "./terminate";
+import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph.js";
+import { Hansi } from "./hansi.js";
+import {
+  handleRunSignals,
+  terminateAllChildProcesses,
+} from "./terminate/index.js";
 import { SpanStatusCode } from "@opentelemetry/api";
 import {
   Tracer,

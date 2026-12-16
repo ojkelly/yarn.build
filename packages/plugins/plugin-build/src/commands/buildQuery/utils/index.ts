@@ -1,3 +1,3 @@
-export * from "./getName";
-export * from "./getInternalDependencies";
-export * from "./getWorkspace";
+export * from "./getName.js";
+export * from "./getInternalDependencies.js";
+export * from "./getWorkspace.js";

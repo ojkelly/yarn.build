@@ -4,7 +4,7 @@ import os from "os";
 import path from "path";
 import type { Configuration } from "@yarnpkg/core";
 import { npath } from "@yarnpkg/fslib";
-import { GetPluginConfiguration } from "./config";
+import { GetPluginConfiguration } from "./config.js";
 
 const tempDirs: string[] = [];
 

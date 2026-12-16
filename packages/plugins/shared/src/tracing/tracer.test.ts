@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Tracer as OTELTracer } from "@opentelemetry/api";
-import { Tracer } from "./tracer";
+import { Tracer } from "./tracer.js";
 
 // Records the order of span events so a test can tell whether the span
 // ended before or after the callback settled.

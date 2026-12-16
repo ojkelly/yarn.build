@@ -1,4 +1,4 @@
-import { DisplayFormatType } from "./displayFormatType";
+import { DisplayFormatType } from "./displayFormatType.js";
 
 interface Characters {
   firstCharacters: string;

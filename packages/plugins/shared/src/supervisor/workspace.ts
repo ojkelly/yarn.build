@@ -1,6 +1,6 @@
 import { Project, Workspace, Manifest, formatUtils } from "@yarnpkg/core";
-import RunSupervisor from "./index";
-import { CyclicDependencyError } from "./graph";
+import RunSupervisor from "./index.js";
+import { CyclicDependencyError } from "./graph.js";
 
 const getWorkspaceChildrenRecursive = (
   rootWorkspace: Workspace,

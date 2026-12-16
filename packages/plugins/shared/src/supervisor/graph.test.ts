@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Graph, CyclicDependencyError } from "./graph";
+import { Graph, CyclicDependencyError } from "./graph.js";
 import { context } from "@opentelemetry/api";
 
 describe("Simple dependency graph", () => {

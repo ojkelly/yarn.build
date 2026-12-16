@@ -8,7 +8,7 @@ import {
   handleRunSignals,
   terminateDescendants,
   type ProcessOps,
-} from "./terminate";
+} from "./terminate.js";
 
 // A fake process table: tree maps a pid to its children; `alive` holds pids
 // that have not exited. `exitsOn` lists signals a pid exits on. `parentOf`

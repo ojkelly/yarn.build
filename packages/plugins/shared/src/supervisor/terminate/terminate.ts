@@ -1,6 +1,6 @@
 import { execFileSync } from "child_process";
 import fs from "fs";
-import { getAllChildProccess } from "./get-all-child-process";
+import { getAllChildProccess } from "./get-all-child-process.js";
 
 export const terminateProcess = {
   hasBeenTerminated: false,

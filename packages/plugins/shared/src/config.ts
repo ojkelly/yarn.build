@@ -2,7 +2,7 @@ import { Filename, PortablePath, ppath, xfs } from "@yarnpkg/fslib";
 import { Configuration } from "@yarnpkg/core";
 import * as t from "typanion";
 import { load, JSON_SCHEMA } from "js-yaml";
-import { DeepPartial } from "./types";
+import { DeepPartial } from "./types/index.js";
 
 const DEFAULT_YARN_BUILD_CONFIGURATION_FILENAME =
   `.yarnbuildrc.yml` as Filename;

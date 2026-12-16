@@ -1,1 +1,1 @@
-export * from "./terminate";
+export * from "./terminate.js";

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import phrase from "./index";
+import phrase from "./index.js";
 
 test("phrase matches expected", () => {
   expect(phrase).toBe(

@@ -1,4 +1,4 @@
-export * from "./workspace";
-export * from "./paddingTop";
-export * from "./welcome";
-export type { DisplayFormatType } from "./displayFormatType";
+export * from "./workspace/index.js";
+export * from "./paddingTop.js";
+export * from "./welcome.js";
+export type { DisplayFormatType } from "./displayFormatType.js";

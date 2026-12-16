@@ -1,7 +1,7 @@
-import { DisplayFormatType } from "./displayFormatType";
+import { DisplayFormatType } from "./displayFormatType.js";
 import { Workspace } from "@yarnpkg/core";
-import { getName } from "../utils";
-import { paddingTop } from "./paddingTop";
+import { getName } from "../utils/index.js";
+import { paddingTop } from "./paddingTop.js";
 
 interface WelcomeProps {
   workspace: Workspace;

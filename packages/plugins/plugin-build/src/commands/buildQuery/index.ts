@@ -7,7 +7,7 @@ import {
   paddingTop,
   DisplayFormatType,
   welcome,
-} from "./display";
+} from "./display/index.js";
 
 export default class BuildQuery extends BaseCommand {
   static paths = [[`build`, "query"]];
