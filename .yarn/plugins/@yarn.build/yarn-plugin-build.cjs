@@ -13558,942 +13558,6 @@ ${exception.mark.snippet}`;
     return string.replace(regex, "");
   }
 
-  // ../../../.yarn/cache/ansi-styles-npm-7.0.0-c6e839b5cd-406cf8984c.zip/node_modules/ansi-styles/index.js
-  var ANSI_BACKGROUND_OFFSET = 10;
-  var ANSI_UNDERLINE_OFFSET = 20;
-  var wrapAnsi16 = (offset = 0) => (code) => `\x1B[${code + offset}m`;
-  var wrapAnsi256 = (offset = 0) => (code) => `\x1B[${38 + offset};5;${code}m`;
-  var wrapAnsi16m = (offset = 0) => (red, green, blue) => `\x1B[${38 + offset};2;${red};${green};${blue}m`;
-  var wrapUnderlineAnsi = (code) => `\x1B[58;5;${code < 90 ? code - 30 : code - 90 + 8}m`;
-  var blackBright = [90, 39];
-  var bgBlackBright = [100, 49];
-  var styles = {
-    modifier: {
-      reset: [0, 0],
-      // 21 isn't widely supported and 22 does the same thing
-      bold: [1, 22],
-      dim: [2, 22],
-      italic: [3, 23],
-      underline: [4, 24],
-      // Extended underline styles (`SGR 4:x` sub-parameters). Not in upstream `ansi-styles`.
-      underlineDouble: ["4:2", 24],
-      underlineCurly: ["4:3", 24],
-      underlineDotted: ["4:4", 24],
-      underlineDashed: ["4:5", 24],
-      overline: [53, 55],
-      inverse: [7, 27],
-      hidden: [8, 28],
-      strikethrough: [9, 29]
-    },
-    color: {
-      black: [30, 39],
-      red: [31, 39],
-      green: [32, 39],
-      yellow: [33, 39],
-      blue: [34, 39],
-      magenta: [35, 39],
-      cyan: [36, 39],
-      white: [37, 39],
-      // Bright color
-      blackBright,
-      gray: blackBright,
-      grey: blackBright,
-      redBright: [91, 39],
-      greenBright: [92, 39],
-      yellowBright: [93, 39],
-      blueBright: [94, 39],
-      magentaBright: [95, 39],
-      cyanBright: [96, 39],
-      whiteBright: [97, 39]
-    },
-    bgColor: {
-      bgBlack: [40, 49],
-      bgRed: [41, 49],
-      bgGreen: [42, 49],
-      bgYellow: [43, 49],
-      bgBlue: [44, 49],
-      bgMagenta: [45, 49],
-      bgCyan: [46, 49],
-      bgWhite: [47, 49],
-      // Bright color
-      bgBlackBright,
-      bgGray: bgBlackBright,
-      bgGrey: bgBlackBright,
-      bgRedBright: [101, 49],
-      bgGreenBright: [102, 49],
-      bgYellowBright: [103, 49],
-      bgBlueBright: [104, 49],
-      bgMagentaBright: [105, 49],
-      bgCyanBright: [106, 49],
-      bgWhiteBright: [107, 49]
-    },
-    // Underline color (`SGR 58`/`59`). Not in upstream `ansi-styles`.
-    underlineColor: {
-      underlineBlack: ["58;5;0", 59],
-      underlineRed: ["58;5;1", 59],
-      underlineGreen: ["58;5;2", 59],
-      underlineYellow: ["58;5;3", 59],
-      underlineBlue: ["58;5;4", 59],
-      underlineMagenta: ["58;5;5", 59],
-      underlineCyan: ["58;5;6", 59],
-      underlineWhite: ["58;5;7", 59],
-      // Bright color
-      underlineBlackBright: ["58;5;8", 59],
-      underlineGray: ["58;5;8", 59],
-      // Alias of `underlineBlackBright`
-      underlineGrey: ["58;5;8", 59],
-      // Alias of `underlineBlackBright`
-      underlineRedBright: ["58;5;9", 59],
-      underlineGreenBright: ["58;5;10", 59],
-      underlineYellowBright: ["58;5;11", 59],
-      underlineBlueBright: ["58;5;12", 59],
-      underlineMagentaBright: ["58;5;13", 59],
-      underlineCyanBright: ["58;5;14", 59],
-      underlineWhiteBright: ["58;5;15", 59]
-    }
-  };
-  var modifierNames = Object.keys(styles.modifier);
-  var foregroundColorNames = Object.keys(styles.color);
-  var backgroundColorNames = Object.keys(styles.bgColor);
-  var underlineColorNames = Object.keys(styles.underlineColor);
-  var colorNames = [...foregroundColorNames, ...backgroundColorNames];
-  function assembleStyles() {
-    const codes = /* @__PURE__ */ new Map();
-    for (const [groupName, group] of Object.entries(styles)) {
-      for (const [styleName, style] of Object.entries(group)) {
-        styles[styleName] = {
-          open: `\x1B[${style[0]}m`,
-          close: `\x1B[${style[1]}m`
-        };
-        group[styleName] = styles[styleName];
-        codes.set(Number(String(style[0]).split(new RegExp("[:;]", "v"), 1)[0]), style[1]);
-      }
-      Object.defineProperty(styles, groupName, {
-        value: group,
-        enumerable: false
-      });
-    }
-    Object.defineProperty(styles, "codes", {
-      value: codes,
-      enumerable: false
-    });
-    styles.color.close = "\x1B[39m";
-    styles.bgColor.close = "\x1B[49m";
-    styles.underlineColor.close = "\x1B[59m";
-    styles.color.ansi = wrapAnsi16();
-    styles.color.ansi256 = wrapAnsi256();
-    styles.color.ansi16m = wrapAnsi16m();
-    styles.bgColor.ansi = wrapAnsi16(ANSI_BACKGROUND_OFFSET);
-    styles.bgColor.ansi256 = wrapAnsi256(ANSI_BACKGROUND_OFFSET);
-    styles.bgColor.ansi16m = wrapAnsi16m(ANSI_BACKGROUND_OFFSET);
-    styles.underlineColor.ansi = wrapUnderlineAnsi;
-    styles.underlineColor.ansi256 = wrapAnsi256(ANSI_UNDERLINE_OFFSET);
-    styles.underlineColor.ansi16m = wrapAnsi16m(ANSI_UNDERLINE_OFFSET);
-    Object.defineProperties(styles, {
-      rgbToAnsi256: {
-        value(red, green, blue) {
-          if (red === green && green === blue) {
-            if (red < 8) {
-              return 16;
-            }
-            if (red > 248) {
-              return 231;
-            }
-            return Math.round((red - 8) / 247 * 24) + 232;
-          }
-          return 16 + 36 * Math.round(red / 255 * 5) + 6 * Math.round(green / 255 * 5) + Math.round(blue / 255 * 5);
-        },
-        enumerable: false
-      },
-      hexToRgb: {
-        value(hex) {
-          const matches = new RegExp("[\\da-f]{6}|[\\da-f]{3}", "iv").exec(hex.toString(16));
-          if (!matches) {
-            return [0, 0, 0];
-          }
-          let [colorString] = matches;
-          if (colorString.length === 3) {
-            colorString = [...colorString].map((character) => character + character).join("");
-          }
-          const integer = Number.parseInt(colorString, 16);
-          return [
-            /* eslint-disable no-bitwise -- We need the speed */
-            integer >> 16 & 255,
-            integer >> 8 & 255,
-            integer & 255
-            /* eslint-enable no-bitwise */
-          ];
-        },
-        enumerable: false
-      },
-      hexToAnsi256: {
-        value: (hex) => styles.rgbToAnsi256(...styles.hexToRgb(hex)),
-        enumerable: false
-      },
-      ansi256ToAnsi: {
-        value(code) {
-          if (code < 8) {
-            return 30 + code;
-          }
-          if (code < 16) {
-            return 90 + (code - 8);
-          }
-          let red;
-          let green;
-          let blue;
-          if (code >= 232) {
-            red = ((code - 232) * 10 + 8) / 255;
-            green = red;
-            blue = red;
-          } else {
-            code -= 16;
-            const remainder = code % 36;
-            red = Math.floor(code / 36) / 5;
-            green = Math.floor(remainder / 6) / 5;
-            blue = remainder % 6 / 5;
-          }
-          const value = Math.max(red, green, blue) * 2;
-          if (value === 0) {
-            return 30;
-          }
-          let result = 30 + (Math.round(blue) << 2 | Math.round(green) << 1 | Math.round(red));
-          if (value === 2) {
-            result += 60;
-          }
-          return result;
-        },
-        enumerable: false
-      },
-      rgbToAnsi: {
-        value: (red, green, blue) => styles.ansi256ToAnsi(styles.rgbToAnsi256(red, green, blue)),
-        enumerable: false
-      },
-      hexToAnsi: {
-        value: (hex) => styles.ansi256ToAnsi(styles.hexToAnsi256(hex)),
-        enumerable: false
-      }
-    });
-    return styles;
-  }
-  var ansiStyles = assembleStyles();
-  var ansi_styles_default = ansiStyles;
-
-  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/lookup-data.js
-  var ambiguousRanges = [161, 161, 164, 164, 167, 168, 170, 170, 173, 174, 176, 180, 182, 186, 188, 191, 198, 198, 208, 208, 215, 216, 222, 225, 230, 230, 232, 234, 236, 237, 240, 240, 242, 243, 247, 250, 252, 252, 254, 254, 257, 257, 273, 273, 275, 275, 283, 283, 294, 295, 299, 299, 305, 307, 312, 312, 319, 322, 324, 324, 328, 331, 333, 333, 338, 339, 358, 359, 363, 363, 462, 462, 464, 464, 466, 466, 468, 468, 470, 470, 472, 472, 474, 474, 476, 476, 593, 593, 609, 609, 708, 708, 711, 711, 713, 715, 717, 717, 720, 720, 728, 731, 733, 733, 735, 735, 768, 879, 913, 929, 931, 937, 945, 961, 963, 969, 1025, 1025, 1040, 1103, 1105, 1105, 8208, 8208, 8211, 8214, 8216, 8217, 8220, 8221, 8224, 8226, 8228, 8231, 8240, 8240, 8242, 8243, 8245, 8245, 8251, 8251, 8254, 8254, 8308, 8308, 8319, 8319, 8321, 8324, 8364, 8364, 8451, 8451, 8453, 8453, 8457, 8457, 8467, 8467, 8470, 8470, 8481, 8482, 8486, 8486, 8491, 8491, 8531, 8532, 8539, 8542, 8544, 8555, 8560, 8569, 8585, 8585, 8592, 8601, 8632, 8633, 8658, 8658, 8660, 8660, 8679, 8679, 8704, 8704, 8706, 8707, 8711, 8712, 8715, 8715, 8719, 8719, 8721, 8721, 8725, 8725, 8730, 8730, 8733, 8736, 8739, 8739, 8741, 8741, 8743, 8748, 8750, 8750, 8756, 8759, 8764, 8765, 8776, 8776, 8780, 8780, 8786, 8786, 8800, 8801, 8804, 8807, 8810, 8811, 8814, 8815, 8834, 8835, 8838, 8839, 8853, 8853, 8857, 8857, 8869, 8869, 8895, 8895, 8978, 8978, 9312, 9449, 9451, 9547, 9552, 9587, 9600, 9615, 9618, 9621, 9632, 9633, 9635, 9641, 9650, 9651, 9654, 9655, 9660, 9661, 9664, 9665, 9670, 9672, 9675, 9675, 9678, 9681, 9698, 9701, 9711, 9711, 9733, 9734, 9737, 9737, 9742, 9743, 9756, 9756, 9758, 9758, 9792, 9792, 9794, 9794, 9824, 9825, 9827, 9829, 9831, 9834, 9836, 9837, 9839, 9839, 9886, 9887, 9919, 9919, 9926, 9933, 9935, 9939, 9941, 9953, 9955, 9955, 9960, 9961, 9963, 9969, 9972, 9972, 9974, 9977, 9979, 9980, 9982, 9983, 10045, 10045, 10102, 10111, 11094, 11097, 12872, 12879, 57344, 63743, 65024, 65039, 65533, 65533, 127232, 127242, 127248, 127277, 127280, 127337, 127344, 127373, 127375, 127376, 127387, 127404, 917760, 917999, 983040, 1048573, 1048576, 1114109];
-  var fullwidthRanges = [12288, 12288, 65281, 65376, 65504, 65510];
-  var halfwidthRanges = [8361, 8361, 65377, 65470, 65474, 65479, 65482, 65487, 65490, 65495, 65498, 65500, 65512, 65518];
-  var narrowRanges = [32, 126, 162, 163, 165, 166, 172, 172, 175, 175, 10214, 10221, 10629, 10630];
-  var wideRanges = [4352, 4447, 8986, 8987, 9001, 9002, 9193, 9196, 9200, 9200, 9203, 9203, 9725, 9726, 9748, 9749, 9776, 9783, 9800, 9811, 9855, 9855, 9866, 9871, 9875, 9875, 9889, 9889, 9898, 9899, 9917, 9918, 9924, 9925, 9934, 9934, 9940, 9940, 9962, 9962, 9970, 9971, 9973, 9973, 9978, 9978, 9981, 9981, 9989, 9989, 9994, 9995, 10024, 10024, 10060, 10060, 10062, 10062, 10067, 10069, 10071, 10071, 10133, 10135, 10160, 10160, 10175, 10175, 11035, 11036, 11088, 11088, 11093, 11093, 11904, 11929, 11931, 12019, 12032, 12245, 12272, 12287, 12289, 12350, 12353, 12438, 12441, 12543, 12549, 12591, 12593, 12686, 12688, 12773, 12783, 12830, 12832, 12871, 12880, 42124, 42128, 42182, 43360, 43388, 44032, 55203, 63744, 64255, 65040, 65049, 65072, 65106, 65108, 65126, 65128, 65131, 94176, 94180, 94192, 94198, 94208, 101589, 101631, 101662, 101760, 101874, 110576, 110579, 110581, 110587, 110589, 110590, 110592, 110882, 110898, 110898, 110928, 110930, 110933, 110933, 110948, 110951, 110960, 111355, 119552, 119638, 119648, 119670, 126980, 126980, 127183, 127183, 127374, 127374, 127377, 127386, 127488, 127490, 127504, 127547, 127552, 127560, 127568, 127569, 127584, 127589, 127744, 127776, 127789, 127797, 127799, 127868, 127870, 127891, 127904, 127946, 127951, 127955, 127968, 127984, 127988, 127988, 127992, 128062, 128064, 128064, 128066, 128252, 128255, 128317, 128331, 128334, 128336, 128359, 128378, 128378, 128405, 128406, 128420, 128420, 128507, 128591, 128640, 128709, 128716, 128716, 128720, 128722, 128725, 128728, 128732, 128735, 128747, 128748, 128756, 128764, 128992, 129003, 129008, 129008, 129292, 129338, 129340, 129349, 129351, 129535, 129648, 129660, 129664, 129674, 129678, 129734, 129736, 129736, 129741, 129756, 129759, 129770, 129775, 129784, 131072, 196605, 196608, 262141];
-
-  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/utilities.js
-  var isInRange = (ranges, codePoint) => {
-    let low = 0;
-    let high = Math.floor(ranges.length / 2) - 1;
-    while (low <= high) {
-      const mid = Math.floor((low + high) / 2);
-      const i = mid * 2;
-      if (codePoint < ranges[i]) {
-        high = mid - 1;
-      } else if (codePoint > ranges[i + 1]) {
-        low = mid + 1;
-      } else {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/lookup.js
-  var minimumAmbiguousCodePoint = ambiguousRanges[0];
-  var maximumAmbiguousCodePoint = ambiguousRanges.at(-1);
-  var minimumFullWidthCodePoint = fullwidthRanges[0];
-  var maximumFullWidthCodePoint = fullwidthRanges.at(-1);
-  var minimumHalfWidthCodePoint = halfwidthRanges[0];
-  var maximumHalfWidthCodePoint = halfwidthRanges.at(-1);
-  var minimumNarrowCodePoint = narrowRanges[0];
-  var maximumNarrowCodePoint = narrowRanges.at(-1);
-  var minimumWideCodePoint = wideRanges[0];
-  var maximumWideCodePoint = wideRanges.at(-1);
-  var commonCjkCodePoint = 19968;
-  var [wideFastPathStart, wideFastPathEnd] = findWideFastPathRange(wideRanges);
-  function findWideFastPathRange(ranges) {
-    let fastPathStart = ranges[0];
-    let fastPathEnd = ranges[1];
-    for (let index = 0; index < ranges.length; index += 2) {
-      const start = ranges[index];
-      const end = ranges[index + 1];
-      if (commonCjkCodePoint >= start && commonCjkCodePoint <= end) {
-        return [start, end];
-      }
-      if (end - start > fastPathEnd - fastPathStart) {
-        fastPathStart = start;
-        fastPathEnd = end;
-      }
-    }
-    return [fastPathStart, fastPathEnd];
-  }
-  var isAmbiguous = (codePoint) => {
-    if (codePoint < minimumAmbiguousCodePoint || codePoint > maximumAmbiguousCodePoint) {
-      return false;
-    }
-    return isInRange(ambiguousRanges, codePoint);
-  };
-  var isFullWidth = (codePoint) => {
-    if (codePoint < minimumFullWidthCodePoint || codePoint > maximumFullWidthCodePoint) {
-      return false;
-    }
-    return isInRange(fullwidthRanges, codePoint);
-  };
-  var isWide = (codePoint) => {
-    if (codePoint >= wideFastPathStart && codePoint <= wideFastPathEnd) {
-      return true;
-    }
-    if (codePoint < minimumWideCodePoint || codePoint > maximumWideCodePoint) {
-      return false;
-    }
-    return isInRange(wideRanges, codePoint);
-  };
-
-  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/index.js
-  function validate(codePoint) {
-    if (!Number.isSafeInteger(codePoint)) {
-      throw new TypeError(`Expected a code point, got \`${typeof codePoint}\`.`);
-    }
-  }
-  function eastAsianWidth(codePoint, { ambiguousAsWide = false } = {}) {
-    validate(codePoint);
-    if (isFullWidth(codePoint) || isWide(codePoint) || ambiguousAsWide && isAmbiguous(codePoint)) {
-      return 2;
-    }
-    return 1;
-  }
-
-  // ../../../.yarn/cache/string-width-npm-8.3.0-cffbb53b62-bc354b2777.zip/node_modules/string-width/index.js
-  var segmenter = new Intl.Segmenter();
-  var visibleCharacterRegex = new RegExp("[^\\p{Default_Ignorable_Code_Point}\\p{Control}\\p{Format}\\p{Nonspacing_Mark}\\p{Enclosing_Mark}\\p{Surrogate}]", "v");
-  var spacingMarkRegex = new RegExp("\\p{Spacing_Mark}", "v");
-  var rgiEmojiRegex = new RegExp("^\\p{RGI_Emoji}$", "v");
-  var unqualifiedKeycapRegex = /^[\d#*]\u20E3$/;
-  var extendedPictographicRegex = new RegExp("\\p{Extended_Pictographic}", "gu");
-  function isDoubleWidthNonRgiEmojiSequence(segment) {
-    if (segment.length > 50) {
-      return false;
-    }
-    if (unqualifiedKeycapRegex.test(segment)) {
-      return true;
-    }
-    if (segment.includes("\u200D")) {
-      const pictographics = segment.match(extendedPictographicRegex);
-      return pictographics !== null && pictographics.length >= 2;
-    }
-    return false;
-  }
-  function baseVisible(segment) {
-    const index = segment.search(visibleCharacterRegex);
-    return index === -1 ? void 0 : segment.slice(index);
-  }
-  function isHangulLeadingJamo(codePoint) {
-    return codePoint >= 4352 && codePoint <= 4447 || codePoint >= 43360 && codePoint <= 43388;
-  }
-  function isHangulVowelJamo(codePoint) {
-    return codePoint >= 4448 && codePoint <= 4519 || codePoint >= 55216 && codePoint <= 55238;
-  }
-  function isHangulTrailingJamo(codePoint) {
-    return codePoint >= 4520 && codePoint <= 4607 || codePoint >= 55243 && codePoint <= 55291;
-  }
-  function isHangulJamo(codePoint) {
-    return isHangulLeadingJamo(codePoint) || isHangulVowelJamo(codePoint) || isHangulTrailingJamo(codePoint);
-  }
-  function hangulClusterWidth(visibleSegment, eastAsianWidthOptions) {
-    const codePoints = [];
-    for (const character of visibleSegment) {
-      if (!visibleCharacterRegex.test(character)) {
-        continue;
-      }
-      codePoints.push(character.codePointAt(0));
-    }
-    if (codePoints.length === 0) {
-      return void 0;
-    }
-    let width = 0;
-    for (let index = 0; index < codePoints.length; index++) {
-      const codePoint = codePoints[index];
-      if (!isHangulJamo(codePoint)) {
-        if (width === 0) {
-          return void 0;
-        }
-        for (let remaining = index; remaining < codePoints.length; remaining++) {
-          width += eastAsianWidth(codePoints[remaining], eastAsianWidthOptions);
-        }
-        return width;
-      }
-      if (isHangulLeadingJamo(codePoint) && isHangulVowelJamo(codePoints[index + 1])) {
-        width += 2;
-        index += isHangulTrailingJamo(codePoints[index + 2]) ? 2 : 1;
-        continue;
-      }
-      width += eastAsianWidth(codePoint, eastAsianWidthOptions);
-    }
-    return width;
-  }
-  function trailingWidth(visibleSegment, eastAsianWidthOptions) {
-    let extra = 0;
-    let first = true;
-    for (const character of visibleSegment) {
-      if (first) {
-        first = false;
-        continue;
-      }
-      if (spacingMarkRegex.test(character) || character >= "\uFF00" && character <= "\uFFEF") {
-        extra += eastAsianWidth(character.codePointAt(0), eastAsianWidthOptions);
-      }
-    }
-    return extra;
-  }
-  function stringWidth(input, options = {}) {
-    if (typeof input !== "string" || input.length === 0) {
-      return 0;
-    }
-    const {
-      ambiguousIsNarrow = true,
-      countAnsiEscapeCodes = false
-    } = options;
-    let string = input;
-    if (!countAnsiEscapeCodes && (string.includes("\x1B") || string.includes("\x9B"))) {
-      string = stripAnsi(string);
-    }
-    if (string.length === 0) {
-      return 0;
-    }
-    if (/^[\u0020-\u007E]*$/.test(string)) {
-      return string.length;
-    }
-    let width = 0;
-    const eastAsianWidthOptions = { ambiguousAsWide: !ambiguousIsNarrow };
-    for (const { segment } of segmenter.segment(string)) {
-      const visibleSegment = baseVisible(segment);
-      if (visibleSegment === void 0) {
-        continue;
-      }
-      if (rgiEmojiRegex.test(segment) || isDoubleWidthNonRgiEmojiSequence(segment)) {
-        width += 2;
-        continue;
-      }
-      const hangulWidth = hangulClusterWidth(visibleSegment, eastAsianWidthOptions);
-      if (hangulWidth !== void 0) {
-        width += hangulWidth;
-        continue;
-      }
-      const codePoint = visibleSegment.codePointAt(0);
-      width += eastAsianWidth(codePoint, eastAsianWidthOptions);
-      width += trailingWidth(visibleSegment, eastAsianWidthOptions);
-    }
-    return width;
-  }
-
-  // ../../../.yarn/cache/slice-ansi-npm-10.0.1-cf974cf5e8-f0fbdb3b86.zip/node_modules/slice-ansi/tokenize-ansi.js
-  var ESCAPE_CODE_POINT = 27;
-  var C1_DCS_CODE_POINT = 144;
-  var C1_SOS_CODE_POINT = 152;
-  var C1_CSI_CODE_POINT = 155;
-  var C1_ST_CODE_POINT = 156;
-  var C1_OSC_CODE_POINT = 157;
-  var C1_PM_CODE_POINT = 158;
-  var C1_APC_CODE_POINT = 159;
-  var CONTROL_STRING_STARTS = /* @__PURE__ */ new Set([
-    C1_DCS_CODE_POINT,
-    C1_SOS_CODE_POINT,
-    C1_OSC_CODE_POINT,
-    C1_PM_CODE_POINT,
-    C1_APC_CODE_POINT
-  ]);
-  var ESCAPES = /* @__PURE__ */ new Set([
-    ESCAPE_CODE_POINT,
-    C1_CSI_CODE_POINT,
-    C1_ST_CODE_POINT,
-    ...CONTROL_STRING_STARTS
-  ]);
-  var ESCAPE = "\x1B";
-  var ANSI_BELL = "\x07";
-  var ANSI_CSI = "[";
-  var ANSI_OSC = "]";
-  var ANSI_SGR_TERMINATOR = "m";
-  var ANSI_OSC_TERMINATOR = "\\";
-  var ANSI_STRING_TERMINATOR = `${ESCAPE}${ANSI_OSC_TERMINATOR}`;
-  var C1_OSC = "\x9D";
-  var C1_STRING_TERMINATOR = "\x9C";
-  var ANSI_HYPERLINK_ESC_PREFIX = `${ESCAPE}${ANSI_OSC}8;`;
-  var ANSI_HYPERLINK_C1_PREFIX = `${C1_OSC}8;`;
-  var CODE_POINT_CSI_PARAMETER_START = "0".codePointAt(0);
-  var CODE_POINT_CSI_PARAMETER_END = "?".codePointAt(0);
-  var CODE_POINT_CSI_INTERMEDIATE_START = " ".codePointAt(0);
-  var CODE_POINT_CSI_INTERMEDIATE_END = "/".codePointAt(0);
-  var CODE_POINT_CSI_FINAL_START = "@".codePointAt(0);
-  var CODE_POINT_CSI_FINAL_END = "~".codePointAt(0);
-  var SGR_RESET_CODE = 0;
-  var SGR_EXTENDED_COLOR_END_CODES = /* @__PURE__ */ new Map([
-    [38, 39],
-    [48, 49],
-    [58, 59]
-  ]);
-  var SGR_COLOR_LENGTHS = /* @__PURE__ */ new Map([
-    [5, 3],
-    [2, 5]
-  ]);
-  var GRAPHEME_SEGMENTER = new Intl.Segmenter(void 0, { granularity: "grapheme" });
-  var endCodeNumbers = /* @__PURE__ */ new Set();
-  for (const [, end] of ansi_styles_default.codes) {
-    endCodeNumbers.add(end);
-  }
-  function isCsiParameterCharacter(codePoint) {
-    return codePoint >= CODE_POINT_CSI_PARAMETER_START && codePoint <= CODE_POINT_CSI_PARAMETER_END;
-  }
-  function isCsiIntermediateCharacter(codePoint) {
-    return codePoint >= CODE_POINT_CSI_INTERMEDIATE_START && codePoint <= CODE_POINT_CSI_INTERMEDIATE_END;
-  }
-  function isCsiFinalCharacter(codePoint) {
-    return codePoint >= CODE_POINT_CSI_FINAL_START && codePoint <= CODE_POINT_CSI_FINAL_END;
-  }
-  function createControlParseResult(code, endIndex) {
-    return {
-      token: {
-        type: "control",
-        code
-      },
-      endIndex
-    };
-  }
-  function getSgrPrefix(code) {
-    return code.startsWith("\x9B") ? "\x9B" : `${ESCAPE}${ANSI_CSI}`;
-  }
-  function createSgrCode(prefix, values) {
-    return `${prefix}${values.join(";")}${ANSI_SGR_TERMINATOR}`;
-  }
-  function getSgrFragments(code) {
-    const fragments = [];
-    const sgrPrefix = getSgrPrefix(code);
-    const rawCodes = code.slice(sgrPrefix.length, -1).split(";");
-    let index = 0;
-    while (index < rawCodes.length) {
-      const codeNumber = Number.parseInt(rawCodes[index] || "0", 10);
-      if (Number.isNaN(codeNumber)) {
-        index++;
-        continue;
-      }
-      if (codeNumber === SGR_RESET_CODE) {
-        fragments.push({ type: "reset" });
-        index++;
-        continue;
-      }
-      if (endCodeNumbers.has(codeNumber)) {
-        fragments.push({
-          type: "end",
-          endCode: ansi_styles_default.color.ansi(codeNumber)
-        });
-        index++;
-        continue;
-      }
-      const extendedColorEndCode = SGR_EXTENDED_COLOR_END_CODES.get(codeNumber);
-      let fragmentLength = 1;
-      if (extendedColorEndCode !== void 0 && !rawCodes[index].includes(":")) {
-        const colorType = Number.parseInt(rawCodes[index + 1], 10);
-        const colorLength = SGR_COLOR_LENGTHS.get(colorType);
-        if (colorLength !== void 0 && index + colorLength <= rawCodes.length) {
-          fragmentLength = colorLength;
-        }
-      }
-      const endCode = extendedColorEndCode ?? ansi_styles_default.codes.get(codeNumber);
-      fragments.push({
-        type: "start",
-        code: createSgrCode(sgrPrefix, rawCodes.slice(index, index + fragmentLength)),
-        endCode: endCode === void 0 ? ansi_styles_default.reset.open : ansi_styles_default.color.ansi(endCode)
-      });
-      index += fragmentLength;
-    }
-    if (fragments.length === 0) {
-      fragments.push({ type: "reset" });
-    }
-    return fragments;
-  }
-  function parseCsiCode(string, index) {
-    const escapeCodePoint = string.codePointAt(index);
-    let sequenceStartIndex;
-    if (escapeCodePoint === ESCAPE_CODE_POINT) {
-      if (string[index + 1] !== ANSI_CSI) {
-        return;
-      }
-      sequenceStartIndex = index + 2;
-    } else if (escapeCodePoint === C1_CSI_CODE_POINT) {
-      sequenceStartIndex = index + 1;
-    } else {
-      return;
-    }
-    for (let sequenceIndex = sequenceStartIndex; sequenceIndex < string.length; sequenceIndex++) {
-      const codePoint = string.codePointAt(sequenceIndex);
-      if (isCsiFinalCharacter(codePoint)) {
-        const code = string.slice(index, sequenceIndex + 1);
-        if (string[sequenceIndex] !== ANSI_SGR_TERMINATOR || !new RegExp("^[\\d:;]*$", "v").test(string.slice(sequenceStartIndex, sequenceIndex))) {
-          return createControlParseResult(code, sequenceIndex + 1);
-        }
-        return {
-          token: {
-            type: "sgr",
-            code,
-            fragments: getSgrFragments(code)
-          },
-          endIndex: sequenceIndex + 1
-        };
-      }
-      if (isCsiParameterCharacter(codePoint) || isCsiIntermediateCharacter(codePoint)) {
-        continue;
-      }
-      const endIndex = sequenceIndex;
-      return createControlParseResult(string.slice(index, endIndex), endIndex);
-    }
-    return createControlParseResult(string.slice(index), string.length);
-  }
-  function createControlStringParseResult(string, index, endIndex, terminator) {
-    const code = string.slice(index, endIndex);
-    const hyperlinkPrefix = code.startsWith(ANSI_HYPERLINK_ESC_PREFIX) ? ANSI_HYPERLINK_ESC_PREFIX : ANSI_HYPERLINK_C1_PREFIX;
-    if (!code.startsWith(hyperlinkPrefix)) {
-      return createControlParseResult(code, endIndex);
-    }
-    const uriStart = code.indexOf(";", hyperlinkPrefix.length);
-    const contentEnd = code.length - terminator.length;
-    if (uriStart === -1 || uriStart >= contentEnd) {
-      return createControlParseResult(code, endIndex);
-    }
-    return {
-      token: {
-        type: "hyperlink",
-        code,
-        action: uriStart + 1 === contentEnd ? "close" : "open",
-        closePrefix: `${hyperlinkPrefix};`,
-        terminator
-      },
-      endIndex
-    };
-  }
-  function parseControlStringCode(string, index) {
-    const codePoint = string.codePointAt(index);
-    const command = codePoint === ESCAPE_CODE_POINT ? string.codePointAt(index + 1) + 64 : codePoint;
-    const sequenceStartIndex = index + (codePoint === ESCAPE_CODE_POINT ? 2 : 1);
-    if (command === C1_ST_CODE_POINT) {
-      return createControlParseResult(string.slice(index, sequenceStartIndex), sequenceStartIndex);
-    }
-    if (!CONTROL_STRING_STARTS.has(command)) {
-      return;
-    }
-    for (let sequenceIndex = sequenceStartIndex; sequenceIndex < string.length; sequenceIndex++) {
-      if (command === C1_OSC_CODE_POINT && string[sequenceIndex] === ANSI_BELL) {
-        return createControlStringParseResult(string, index, sequenceIndex + 1, ANSI_BELL);
-      }
-      if (string[sequenceIndex] === ESCAPE && string[sequenceIndex + 1] === ANSI_OSC_TERMINATOR) {
-        return createControlStringParseResult(string, index, sequenceIndex + 2, ANSI_STRING_TERMINATOR);
-      }
-      if (string[sequenceIndex] === C1_STRING_TERMINATOR) {
-        return createControlStringParseResult(string, index, sequenceIndex + 1, C1_STRING_TERMINATOR);
-      }
-    }
-    return createControlParseResult(string.slice(index), string.length);
-  }
-  function parseAnsiCode(string, index) {
-    return parseControlStringCode(string, index) || parseCsiCode(string, index);
-  }
-  function appendAnsiTokens(string, index, tokens) {
-    while (index < string.length) {
-      const nextCodePoint = string.codePointAt(index);
-      if (!ESCAPES.has(nextCodePoint)) {
-        break;
-      }
-      const escapeCode = parseAnsiCode(string, index);
-      if (!escapeCode) {
-        break;
-      }
-      tokens.push(escapeCode.token);
-      index = escapeCode.endIndex;
-    }
-    return index;
-  }
-  function parseCharacterTokenWithRawSegmentation(index, graphemeSegments) {
-    const segment = graphemeSegments.containing(index);
-    if (!segment || segment.index !== index) {
-      return;
-    }
-    return {
-      token: {
-        type: "character",
-        // Intentionally preserve UAX29 behavior (GB3): CRLF is one grapheme cluster.
-        value: segment.segment,
-        visibleWidth: stringWidth(segment.segment)
-      },
-      endIndex: index + segment.segment.length
-    };
-  }
-  function tokenizeAnsiWithVisibleSegmentation(string, { endCharacter = Infinity } = {}) {
-    const tokens = [];
-    let visibleString = "";
-    let index = 0;
-    while (index < string.length) {
-      const codePoint = string.codePointAt(index);
-      if (ESCAPES.has(codePoint)) {
-        const code = parseAnsiCode(string, index);
-        if (code) {
-          tokens.push(code.token);
-          index = code.endIndex;
-          continue;
-        }
-      }
-      const value = String.fromCodePoint(codePoint);
-      visibleString += value;
-      tokens.push({ type: "text", value, visibleEnd: visibleString.length });
-      index += value.length;
-    }
-    const graphemes = [];
-    let tokenIndex = 0;
-    let visibleCount = 0;
-    for (const { segment, index: segmentIndex } of GRAPHEME_SEGMENTER.segment(visibleString)) {
-      while (tokens[tokenIndex].type !== "text") {
-        graphemes.push(tokens[tokenIndex]);
-        tokenIndex++;
-      }
-      if (segmentIndex > 0 && visibleCount >= endCharacter) {
-        return graphemes;
-      }
-      const startIndex = tokenIndex;
-      const visibleEnd = segmentIndex + segment.length;
-      do {
-        tokenIndex++;
-      } while (tokens[tokenIndex - 1].visibleEnd !== visibleEnd);
-      const visibleWidth = stringWidth(segment);
-      graphemes.push({
-        type: "character",
-        value: segment,
-        visibleWidth,
-        parts: tokens.slice(startIndex, tokenIndex)
-      });
-      visibleCount += visibleWidth;
-    }
-    while (tokenIndex < tokens.length) {
-      graphemes.push(tokens[tokenIndex]);
-      tokenIndex++;
-    }
-    return graphemes;
-  }
-  function areValuesInSameGrapheme(leftValue, rightValue) {
-    const segment = GRAPHEME_SEGMENTER.segment(leftValue + rightValue).containing(leftValue.length);
-    return segment.index < leftValue.length;
-  }
-  function tokenizeAnsi(string, { endCharacter = Infinity } = {}) {
-    const tokens = [];
-    const graphemeSegments = GRAPHEME_SEGMENTER.segment(string);
-    let index = 0;
-    let visibleCount = 0;
-    let previousCharacter;
-    while (index < string.length) {
-      index = appendAnsiTokens(string, index, tokens);
-      if (index === string.length) {
-        break;
-      }
-      const characterToken = parseCharacterTokenWithRawSegmentation(index, graphemeSegments);
-      if (!characterToken || previousCharacter && index > previousCharacter.endIndex && areValuesInSameGrapheme(previousCharacter.token.value, characterToken.token.value)) {
-        return tokenizeAnsiWithVisibleSegmentation(string, { endCharacter });
-      }
-      if (previousCharacter && visibleCount >= endCharacter) {
-        break;
-      }
-      tokens.push(characterToken.token);
-      index = characterToken.endIndex;
-      visibleCount += characterToken.token.visibleWidth;
-      previousCharacter = characterToken;
-    }
-    return tokens;
-  }
-
-  // ../../../.yarn/cache/slice-ansi-npm-10.0.1-cf974cf5e8-f0fbdb3b86.zip/node_modules/slice-ansi/index.js
-  var SliceOutput = class {
-    #phase = "before";
-    #styles = /* @__PURE__ */ new Map();
-    #hyperlink;
-    #checkpoint;
-    #output = [];
-    #writeText(value) {
-      if (this.#phase === "before") {
-        return;
-      }
-      this.#output.push(value);
-      this.#checkpoint = void 0;
-      if (this.#hyperlink?.phase === "pending") {
-        this.#hyperlink = { phase: "visible", token: this.#hyperlink.token };
-      }
-    }
-    #writeSgr(token, isPastEnd) {
-      const hasStart = token.fragments.some((fragment) => fragment.type === "start");
-      if (isPastEnd) {
-        const hasClosingEffect = token.fragments.some(({ type, endCode }) => type === "reset" && this.#styles.size > 0 || type === "end" && this.#styles.has(endCode));
-        if (hasStart || !hasClosingEffect) {
-          return;
-        }
-      }
-      if (hasStart && !this.#checkpoint && this.#phase === "emitting") {
-        this.#checkpoint = { outputLength: this.#output.length, styles: new Map(this.#styles), hyperlink: this.#hyperlink };
-      }
-      this.#applySgrFragments(token.fragments);
-      if (this.#phase === "emitting") {
-        this.#output.push(token.code);
-      }
-    }
-    #applySgrFragments(fragments) {
-      for (const fragment of fragments) {
-        switch (fragment.type) {
-          case "reset": {
-            this.#styles.clear();
-            break;
-          }
-          case "end": {
-            this.#styles.delete(fragment.endCode);
-            break;
-          }
-          case "start": {
-            this.#styles.delete(fragment.endCode);
-            this.#styles.set(fragment.endCode, fragment.code);
-            break;
-          }
-          default: {
-            break;
-          }
-        }
-      }
-    }
-    #openHyperlink(token) {
-      if (this.#phase === "before") {
-        this.#hyperlink = { phase: "inherited", token };
-        return;
-      }
-      this.#hyperlink = { phase: "pending", token, outputIndex: this.#output.length };
-      this.#output.push(token.code);
-    }
-    #settleHyperlink() {
-      const hyperlink = this.#hyperlink;
-      if (!hyperlink) {
-        return;
-      }
-      if (hyperlink.phase === "visible") {
-        this.#output.push(`${hyperlink.token.closePrefix}${hyperlink.token.terminator}`);
-      } else if (hyperlink.phase === "pending") {
-        this.#output[hyperlink.outputIndex] = "";
-      }
-      this.#hyperlink = void 0;
-    }
-    #writeHyperlink(token, isPastEnd) {
-      if (isPastEnd && (token.action !== "close" || !this.#hyperlink)) {
-        return;
-      }
-      if (token.action === "open") {
-        this.#settleHyperlink();
-        this.#openHyperlink(token);
-        return;
-      }
-      if (this.#hyperlink?.phase === "pending") {
-        this.#settleHyperlink();
-        return;
-      }
-      this.#hyperlink = void 0;
-      if (this.#phase === "emitting") {
-        this.#output.push(token.code);
-      }
-    }
-    begin() {
-      if (this.#phase === "emitting") {
-        return;
-      }
-      this.#phase = "emitting";
-      this.#output.push(...this.#styles.values());
-      if (this.#hyperlink) {
-        this.#openHyperlink(this.#hyperlink.token);
-      }
-    }
-    write(token, isPastEnd = false) {
-      switch (token.type) {
-        case "sgr": {
-          this.#writeSgr(token, isPastEnd);
-          break;
-        }
-        case "hyperlink": {
-          this.#writeHyperlink(token, isPastEnd);
-          break;
-        }
-        case "control": {
-          if (!isPastEnd && this.#phase === "emitting") {
-            this.#output.push(token.code);
-          }
-          break;
-        }
-        case "text": {
-          this.#writeText(token.value);
-          break;
-        }
-        case "character": {
-          if (token.parts) {
-            for (const part of token.parts) {
-              this.write(part);
-            }
-          } else {
-            this.#writeText(token.value);
-          }
-          break;
-        }
-        default: {
-          break;
-        }
-      }
-    }
-    discardPending() {
-      if (this.#hyperlink?.phase !== "visible") {
-        this.#settleHyperlink();
-      }
-      if (!this.#checkpoint) {
-        return;
-      }
-      this.#output.length = this.#checkpoint.outputLength;
-      this.#styles = this.#checkpoint.styles;
-      this.#hyperlink = this.#checkpoint.hyperlink;
-      this.#checkpoint = void 0;
-    }
-    finish() {
-      if (this.#phase === "before") {
-        return "";
-      }
-      this.#settleHyperlink();
-      this.#output.push(...[...this.#styles.keys()].toReversed());
-      return this.#output.join("");
-    }
-  };
-  function sliceAnsi(string, start, end) {
-    if (end <= start || string.length === 0) {
-      return "";
-    }
-    const output = new SliceOutput();
-    let position = 0;
-    for (const token of tokenizeAnsi(string, { endCharacter: end })) {
-      const isPastEnd = end !== void 0 && position >= end;
-      if (token.type === "character") {
-        if (isPastEnd || end !== void 0 && position + token.visibleWidth > end) {
-          output.discardPending();
-          break;
-        }
-        if (position >= start) {
-          output.begin();
-        }
-        output.write(token);
-        position += token.visibleWidth;
-      } else {
-        output.write(token, isPastEnd);
-      }
-    }
-    return output.finish();
-  }
-
   // ../shared/src/tracing/attributes.ts
   var Attribute = {
     SERVICE_NAME: "service.name",
@@ -14503,9 +13567,6 @@ ${exception.mark.snippet}`;
     PACKAGE_VERSION: "package.version",
     PACKAGE_DIRECTORY: "package.directory",
     PACKAGE_COMMAND: "package.command",
-    // VCS
-    GIT_BRANCH: "git.branch",
-    GIT_COMMIT: "git.commit",
     YARN_BUILD_MESSAGE_CODE: "yarn.build.message.code",
     // Yarn.build flags
     YARN_BUILD_CONFIG_FOLDERS_INPUT: "yarn.build.config.folders.input",
@@ -14531,14 +13592,6 @@ ${exception.mark.snippet}`;
     YARN_BUILD_FLAGS_SINCE_BRANCH: "yarn.build.flags.since-branch",
     YARN_BUILD_FLAGS_ONLY_CURRENT: "yarn.build.flags.only-current",
     YARN_BUILD_FLAGS_IGNORE_DEPENDENCIES: "yarn.build.flags.ignore-dependencies",
-    // yarn bundle
-    YARN_BUILD_FLAGS_BUNDLE_QUIET: "yarn.build.flags.bundle.quiet",
-    YARN_BUILD_FLAGS_BUNDLE_TEMPORARY_DIRECTORY: "yarn.build.flags.bundle.temporary-directory",
-    YARN_BUILD_FLAGS_BUNDLE_OUTPUT_DIRECTORY: "yarn.build.flags.bundle.output-directory",
-    YARN_BUILD_FLAGS_BUNDLE_NO_COMPRESS: "yarn.build.flags.bundle.no-compress",
-    YARN_BUILD_FLAGS_BUNDLE_ARCHIVE_NAME: "yarn.build.flags.bundle.archive-name",
-    YARN_BUILD_FLAGS_BUNDLE_EXCLUDE: "yarn.build.flags.bundle.exclude",
-    YARN_BUILD_FLAGS_BUNDLE_IGNORE_FILE: "yarn.build.flags.bundle.ignore-file",
     // Yarn.build per package attributes
     YARN_BUILD_PACKAGE_NEEDS_RUN: "yarn.build.package.needs-run",
     YARN_BUILD_PACKAGE_RUN_COMMAND: "yarn.build.package.run.command",
@@ -17344,6 +16397,942 @@ ${exception.mark.snippet}`;
     }
   };
 
+  // ../../../.yarn/cache/ansi-styles-npm-7.0.0-c6e839b5cd-406cf8984c.zip/node_modules/ansi-styles/index.js
+  var ANSI_BACKGROUND_OFFSET = 10;
+  var ANSI_UNDERLINE_OFFSET = 20;
+  var wrapAnsi16 = (offset = 0) => (code) => `\x1B[${code + offset}m`;
+  var wrapAnsi256 = (offset = 0) => (code) => `\x1B[${38 + offset};5;${code}m`;
+  var wrapAnsi16m = (offset = 0) => (red, green, blue) => `\x1B[${38 + offset};2;${red};${green};${blue}m`;
+  var wrapUnderlineAnsi = (code) => `\x1B[58;5;${code < 90 ? code - 30 : code - 90 + 8}m`;
+  var blackBright = [90, 39];
+  var bgBlackBright = [100, 49];
+  var styles = {
+    modifier: {
+      reset: [0, 0],
+      // 21 isn't widely supported and 22 does the same thing
+      bold: [1, 22],
+      dim: [2, 22],
+      italic: [3, 23],
+      underline: [4, 24],
+      // Extended underline styles (`SGR 4:x` sub-parameters). Not in upstream `ansi-styles`.
+      underlineDouble: ["4:2", 24],
+      underlineCurly: ["4:3", 24],
+      underlineDotted: ["4:4", 24],
+      underlineDashed: ["4:5", 24],
+      overline: [53, 55],
+      inverse: [7, 27],
+      hidden: [8, 28],
+      strikethrough: [9, 29]
+    },
+    color: {
+      black: [30, 39],
+      red: [31, 39],
+      green: [32, 39],
+      yellow: [33, 39],
+      blue: [34, 39],
+      magenta: [35, 39],
+      cyan: [36, 39],
+      white: [37, 39],
+      // Bright color
+      blackBright,
+      gray: blackBright,
+      grey: blackBright,
+      redBright: [91, 39],
+      greenBright: [92, 39],
+      yellowBright: [93, 39],
+      blueBright: [94, 39],
+      magentaBright: [95, 39],
+      cyanBright: [96, 39],
+      whiteBright: [97, 39]
+    },
+    bgColor: {
+      bgBlack: [40, 49],
+      bgRed: [41, 49],
+      bgGreen: [42, 49],
+      bgYellow: [43, 49],
+      bgBlue: [44, 49],
+      bgMagenta: [45, 49],
+      bgCyan: [46, 49],
+      bgWhite: [47, 49],
+      // Bright color
+      bgBlackBright,
+      bgGray: bgBlackBright,
+      bgGrey: bgBlackBright,
+      bgRedBright: [101, 49],
+      bgGreenBright: [102, 49],
+      bgYellowBright: [103, 49],
+      bgBlueBright: [104, 49],
+      bgMagentaBright: [105, 49],
+      bgCyanBright: [106, 49],
+      bgWhiteBright: [107, 49]
+    },
+    // Underline color (`SGR 58`/`59`). Not in upstream `ansi-styles`.
+    underlineColor: {
+      underlineBlack: ["58;5;0", 59],
+      underlineRed: ["58;5;1", 59],
+      underlineGreen: ["58;5;2", 59],
+      underlineYellow: ["58;5;3", 59],
+      underlineBlue: ["58;5;4", 59],
+      underlineMagenta: ["58;5;5", 59],
+      underlineCyan: ["58;5;6", 59],
+      underlineWhite: ["58;5;7", 59],
+      // Bright color
+      underlineBlackBright: ["58;5;8", 59],
+      underlineGray: ["58;5;8", 59],
+      // Alias of `underlineBlackBright`
+      underlineGrey: ["58;5;8", 59],
+      // Alias of `underlineBlackBright`
+      underlineRedBright: ["58;5;9", 59],
+      underlineGreenBright: ["58;5;10", 59],
+      underlineYellowBright: ["58;5;11", 59],
+      underlineBlueBright: ["58;5;12", 59],
+      underlineMagentaBright: ["58;5;13", 59],
+      underlineCyanBright: ["58;5;14", 59],
+      underlineWhiteBright: ["58;5;15", 59]
+    }
+  };
+  var modifierNames = Object.keys(styles.modifier);
+  var foregroundColorNames = Object.keys(styles.color);
+  var backgroundColorNames = Object.keys(styles.bgColor);
+  var underlineColorNames = Object.keys(styles.underlineColor);
+  var colorNames = [...foregroundColorNames, ...backgroundColorNames];
+  function assembleStyles() {
+    const codes = /* @__PURE__ */ new Map();
+    for (const [groupName, group] of Object.entries(styles)) {
+      for (const [styleName, style] of Object.entries(group)) {
+        styles[styleName] = {
+          open: `\x1B[${style[0]}m`,
+          close: `\x1B[${style[1]}m`
+        };
+        group[styleName] = styles[styleName];
+        codes.set(Number(String(style[0]).split(new RegExp("[:;]", "v"), 1)[0]), style[1]);
+      }
+      Object.defineProperty(styles, groupName, {
+        value: group,
+        enumerable: false
+      });
+    }
+    Object.defineProperty(styles, "codes", {
+      value: codes,
+      enumerable: false
+    });
+    styles.color.close = "\x1B[39m";
+    styles.bgColor.close = "\x1B[49m";
+    styles.underlineColor.close = "\x1B[59m";
+    styles.color.ansi = wrapAnsi16();
+    styles.color.ansi256 = wrapAnsi256();
+    styles.color.ansi16m = wrapAnsi16m();
+    styles.bgColor.ansi = wrapAnsi16(ANSI_BACKGROUND_OFFSET);
+    styles.bgColor.ansi256 = wrapAnsi256(ANSI_BACKGROUND_OFFSET);
+    styles.bgColor.ansi16m = wrapAnsi16m(ANSI_BACKGROUND_OFFSET);
+    styles.underlineColor.ansi = wrapUnderlineAnsi;
+    styles.underlineColor.ansi256 = wrapAnsi256(ANSI_UNDERLINE_OFFSET);
+    styles.underlineColor.ansi16m = wrapAnsi16m(ANSI_UNDERLINE_OFFSET);
+    Object.defineProperties(styles, {
+      rgbToAnsi256: {
+        value(red, green, blue) {
+          if (red === green && green === blue) {
+            if (red < 8) {
+              return 16;
+            }
+            if (red > 248) {
+              return 231;
+            }
+            return Math.round((red - 8) / 247 * 24) + 232;
+          }
+          return 16 + 36 * Math.round(red / 255 * 5) + 6 * Math.round(green / 255 * 5) + Math.round(blue / 255 * 5);
+        },
+        enumerable: false
+      },
+      hexToRgb: {
+        value(hex) {
+          const matches = new RegExp("[\\da-f]{6}|[\\da-f]{3}", "iv").exec(hex.toString(16));
+          if (!matches) {
+            return [0, 0, 0];
+          }
+          let [colorString] = matches;
+          if (colorString.length === 3) {
+            colorString = [...colorString].map((character) => character + character).join("");
+          }
+          const integer = Number.parseInt(colorString, 16);
+          return [
+            /* eslint-disable no-bitwise -- We need the speed */
+            integer >> 16 & 255,
+            integer >> 8 & 255,
+            integer & 255
+            /* eslint-enable no-bitwise */
+          ];
+        },
+        enumerable: false
+      },
+      hexToAnsi256: {
+        value: (hex) => styles.rgbToAnsi256(...styles.hexToRgb(hex)),
+        enumerable: false
+      },
+      ansi256ToAnsi: {
+        value(code) {
+          if (code < 8) {
+            return 30 + code;
+          }
+          if (code < 16) {
+            return 90 + (code - 8);
+          }
+          let red;
+          let green;
+          let blue;
+          if (code >= 232) {
+            red = ((code - 232) * 10 + 8) / 255;
+            green = red;
+            blue = red;
+          } else {
+            code -= 16;
+            const remainder = code % 36;
+            red = Math.floor(code / 36) / 5;
+            green = Math.floor(remainder / 6) / 5;
+            blue = remainder % 6 / 5;
+          }
+          const value = Math.max(red, green, blue) * 2;
+          if (value === 0) {
+            return 30;
+          }
+          let result = 30 + (Math.round(blue) << 2 | Math.round(green) << 1 | Math.round(red));
+          if (value === 2) {
+            result += 60;
+          }
+          return result;
+        },
+        enumerable: false
+      },
+      rgbToAnsi: {
+        value: (red, green, blue) => styles.ansi256ToAnsi(styles.rgbToAnsi256(red, green, blue)),
+        enumerable: false
+      },
+      hexToAnsi: {
+        value: (hex) => styles.ansi256ToAnsi(styles.hexToAnsi256(hex)),
+        enumerable: false
+      }
+    });
+    return styles;
+  }
+  var ansiStyles = assembleStyles();
+  var ansi_styles_default = ansiStyles;
+
+  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/lookup-data.js
+  var ambiguousRanges = [161, 161, 164, 164, 167, 168, 170, 170, 173, 174, 176, 180, 182, 186, 188, 191, 198, 198, 208, 208, 215, 216, 222, 225, 230, 230, 232, 234, 236, 237, 240, 240, 242, 243, 247, 250, 252, 252, 254, 254, 257, 257, 273, 273, 275, 275, 283, 283, 294, 295, 299, 299, 305, 307, 312, 312, 319, 322, 324, 324, 328, 331, 333, 333, 338, 339, 358, 359, 363, 363, 462, 462, 464, 464, 466, 466, 468, 468, 470, 470, 472, 472, 474, 474, 476, 476, 593, 593, 609, 609, 708, 708, 711, 711, 713, 715, 717, 717, 720, 720, 728, 731, 733, 733, 735, 735, 768, 879, 913, 929, 931, 937, 945, 961, 963, 969, 1025, 1025, 1040, 1103, 1105, 1105, 8208, 8208, 8211, 8214, 8216, 8217, 8220, 8221, 8224, 8226, 8228, 8231, 8240, 8240, 8242, 8243, 8245, 8245, 8251, 8251, 8254, 8254, 8308, 8308, 8319, 8319, 8321, 8324, 8364, 8364, 8451, 8451, 8453, 8453, 8457, 8457, 8467, 8467, 8470, 8470, 8481, 8482, 8486, 8486, 8491, 8491, 8531, 8532, 8539, 8542, 8544, 8555, 8560, 8569, 8585, 8585, 8592, 8601, 8632, 8633, 8658, 8658, 8660, 8660, 8679, 8679, 8704, 8704, 8706, 8707, 8711, 8712, 8715, 8715, 8719, 8719, 8721, 8721, 8725, 8725, 8730, 8730, 8733, 8736, 8739, 8739, 8741, 8741, 8743, 8748, 8750, 8750, 8756, 8759, 8764, 8765, 8776, 8776, 8780, 8780, 8786, 8786, 8800, 8801, 8804, 8807, 8810, 8811, 8814, 8815, 8834, 8835, 8838, 8839, 8853, 8853, 8857, 8857, 8869, 8869, 8895, 8895, 8978, 8978, 9312, 9449, 9451, 9547, 9552, 9587, 9600, 9615, 9618, 9621, 9632, 9633, 9635, 9641, 9650, 9651, 9654, 9655, 9660, 9661, 9664, 9665, 9670, 9672, 9675, 9675, 9678, 9681, 9698, 9701, 9711, 9711, 9733, 9734, 9737, 9737, 9742, 9743, 9756, 9756, 9758, 9758, 9792, 9792, 9794, 9794, 9824, 9825, 9827, 9829, 9831, 9834, 9836, 9837, 9839, 9839, 9886, 9887, 9919, 9919, 9926, 9933, 9935, 9939, 9941, 9953, 9955, 9955, 9960, 9961, 9963, 9969, 9972, 9972, 9974, 9977, 9979, 9980, 9982, 9983, 10045, 10045, 10102, 10111, 11094, 11097, 12872, 12879, 57344, 63743, 65024, 65039, 65533, 65533, 127232, 127242, 127248, 127277, 127280, 127337, 127344, 127373, 127375, 127376, 127387, 127404, 917760, 917999, 983040, 1048573, 1048576, 1114109];
+  var fullwidthRanges = [12288, 12288, 65281, 65376, 65504, 65510];
+  var halfwidthRanges = [8361, 8361, 65377, 65470, 65474, 65479, 65482, 65487, 65490, 65495, 65498, 65500, 65512, 65518];
+  var narrowRanges = [32, 126, 162, 163, 165, 166, 172, 172, 175, 175, 10214, 10221, 10629, 10630];
+  var wideRanges = [4352, 4447, 8986, 8987, 9001, 9002, 9193, 9196, 9200, 9200, 9203, 9203, 9725, 9726, 9748, 9749, 9776, 9783, 9800, 9811, 9855, 9855, 9866, 9871, 9875, 9875, 9889, 9889, 9898, 9899, 9917, 9918, 9924, 9925, 9934, 9934, 9940, 9940, 9962, 9962, 9970, 9971, 9973, 9973, 9978, 9978, 9981, 9981, 9989, 9989, 9994, 9995, 10024, 10024, 10060, 10060, 10062, 10062, 10067, 10069, 10071, 10071, 10133, 10135, 10160, 10160, 10175, 10175, 11035, 11036, 11088, 11088, 11093, 11093, 11904, 11929, 11931, 12019, 12032, 12245, 12272, 12287, 12289, 12350, 12353, 12438, 12441, 12543, 12549, 12591, 12593, 12686, 12688, 12773, 12783, 12830, 12832, 12871, 12880, 42124, 42128, 42182, 43360, 43388, 44032, 55203, 63744, 64255, 65040, 65049, 65072, 65106, 65108, 65126, 65128, 65131, 94176, 94180, 94192, 94198, 94208, 101589, 101631, 101662, 101760, 101874, 110576, 110579, 110581, 110587, 110589, 110590, 110592, 110882, 110898, 110898, 110928, 110930, 110933, 110933, 110948, 110951, 110960, 111355, 119552, 119638, 119648, 119670, 126980, 126980, 127183, 127183, 127374, 127374, 127377, 127386, 127488, 127490, 127504, 127547, 127552, 127560, 127568, 127569, 127584, 127589, 127744, 127776, 127789, 127797, 127799, 127868, 127870, 127891, 127904, 127946, 127951, 127955, 127968, 127984, 127988, 127988, 127992, 128062, 128064, 128064, 128066, 128252, 128255, 128317, 128331, 128334, 128336, 128359, 128378, 128378, 128405, 128406, 128420, 128420, 128507, 128591, 128640, 128709, 128716, 128716, 128720, 128722, 128725, 128728, 128732, 128735, 128747, 128748, 128756, 128764, 128992, 129003, 129008, 129008, 129292, 129338, 129340, 129349, 129351, 129535, 129648, 129660, 129664, 129674, 129678, 129734, 129736, 129736, 129741, 129756, 129759, 129770, 129775, 129784, 131072, 196605, 196608, 262141];
+
+  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/utilities.js
+  var isInRange = (ranges, codePoint) => {
+    let low = 0;
+    let high = Math.floor(ranges.length / 2) - 1;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      const i = mid * 2;
+      if (codePoint < ranges[i]) {
+        high = mid - 1;
+      } else if (codePoint > ranges[i + 1]) {
+        low = mid + 1;
+      } else {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/lookup.js
+  var minimumAmbiguousCodePoint = ambiguousRanges[0];
+  var maximumAmbiguousCodePoint = ambiguousRanges.at(-1);
+  var minimumFullWidthCodePoint = fullwidthRanges[0];
+  var maximumFullWidthCodePoint = fullwidthRanges.at(-1);
+  var minimumHalfWidthCodePoint = halfwidthRanges[0];
+  var maximumHalfWidthCodePoint = halfwidthRanges.at(-1);
+  var minimumNarrowCodePoint = narrowRanges[0];
+  var maximumNarrowCodePoint = narrowRanges.at(-1);
+  var minimumWideCodePoint = wideRanges[0];
+  var maximumWideCodePoint = wideRanges.at(-1);
+  var commonCjkCodePoint = 19968;
+  var [wideFastPathStart, wideFastPathEnd] = findWideFastPathRange(wideRanges);
+  function findWideFastPathRange(ranges) {
+    let fastPathStart = ranges[0];
+    let fastPathEnd = ranges[1];
+    for (let index = 0; index < ranges.length; index += 2) {
+      const start = ranges[index];
+      const end = ranges[index + 1];
+      if (commonCjkCodePoint >= start && commonCjkCodePoint <= end) {
+        return [start, end];
+      }
+      if (end - start > fastPathEnd - fastPathStart) {
+        fastPathStart = start;
+        fastPathEnd = end;
+      }
+    }
+    return [fastPathStart, fastPathEnd];
+  }
+  var isAmbiguous = (codePoint) => {
+    if (codePoint < minimumAmbiguousCodePoint || codePoint > maximumAmbiguousCodePoint) {
+      return false;
+    }
+    return isInRange(ambiguousRanges, codePoint);
+  };
+  var isFullWidth = (codePoint) => {
+    if (codePoint < minimumFullWidthCodePoint || codePoint > maximumFullWidthCodePoint) {
+      return false;
+    }
+    return isInRange(fullwidthRanges, codePoint);
+  };
+  var isWide = (codePoint) => {
+    if (codePoint >= wideFastPathStart && codePoint <= wideFastPathEnd) {
+      return true;
+    }
+    if (codePoint < minimumWideCodePoint || codePoint > maximumWideCodePoint) {
+      return false;
+    }
+    return isInRange(wideRanges, codePoint);
+  };
+
+  // ../../../.yarn/cache/get-east-asian-width-npm-1.5.0-b9efadad1a-bff8bbc8d8.zip/node_modules/get-east-asian-width/index.js
+  function validate(codePoint) {
+    if (!Number.isSafeInteger(codePoint)) {
+      throw new TypeError(`Expected a code point, got \`${typeof codePoint}\`.`);
+    }
+  }
+  function eastAsianWidth(codePoint, { ambiguousAsWide = false } = {}) {
+    validate(codePoint);
+    if (isFullWidth(codePoint) || isWide(codePoint) || ambiguousAsWide && isAmbiguous(codePoint)) {
+      return 2;
+    }
+    return 1;
+  }
+
+  // ../../../.yarn/cache/string-width-npm-8.3.0-cffbb53b62-bc354b2777.zip/node_modules/string-width/index.js
+  var segmenter = new Intl.Segmenter();
+  var visibleCharacterRegex = new RegExp("[^\\p{Default_Ignorable_Code_Point}\\p{Control}\\p{Format}\\p{Nonspacing_Mark}\\p{Enclosing_Mark}\\p{Surrogate}]", "v");
+  var spacingMarkRegex = new RegExp("\\p{Spacing_Mark}", "v");
+  var rgiEmojiRegex = new RegExp("^\\p{RGI_Emoji}$", "v");
+  var unqualifiedKeycapRegex = /^[\d#*]\u20E3$/;
+  var extendedPictographicRegex = new RegExp("\\p{Extended_Pictographic}", "gu");
+  function isDoubleWidthNonRgiEmojiSequence(segment) {
+    if (segment.length > 50) {
+      return false;
+    }
+    if (unqualifiedKeycapRegex.test(segment)) {
+      return true;
+    }
+    if (segment.includes("\u200D")) {
+      const pictographics = segment.match(extendedPictographicRegex);
+      return pictographics !== null && pictographics.length >= 2;
+    }
+    return false;
+  }
+  function baseVisible(segment) {
+    const index = segment.search(visibleCharacterRegex);
+    return index === -1 ? void 0 : segment.slice(index);
+  }
+  function isHangulLeadingJamo(codePoint) {
+    return codePoint >= 4352 && codePoint <= 4447 || codePoint >= 43360 && codePoint <= 43388;
+  }
+  function isHangulVowelJamo(codePoint) {
+    return codePoint >= 4448 && codePoint <= 4519 || codePoint >= 55216 && codePoint <= 55238;
+  }
+  function isHangulTrailingJamo(codePoint) {
+    return codePoint >= 4520 && codePoint <= 4607 || codePoint >= 55243 && codePoint <= 55291;
+  }
+  function isHangulJamo(codePoint) {
+    return isHangulLeadingJamo(codePoint) || isHangulVowelJamo(codePoint) || isHangulTrailingJamo(codePoint);
+  }
+  function hangulClusterWidth(visibleSegment, eastAsianWidthOptions) {
+    const codePoints = [];
+    for (const character of visibleSegment) {
+      if (!visibleCharacterRegex.test(character)) {
+        continue;
+      }
+      codePoints.push(character.codePointAt(0));
+    }
+    if (codePoints.length === 0) {
+      return void 0;
+    }
+    let width = 0;
+    for (let index = 0; index < codePoints.length; index++) {
+      const codePoint = codePoints[index];
+      if (!isHangulJamo(codePoint)) {
+        if (width === 0) {
+          return void 0;
+        }
+        for (let remaining = index; remaining < codePoints.length; remaining++) {
+          width += eastAsianWidth(codePoints[remaining], eastAsianWidthOptions);
+        }
+        return width;
+      }
+      if (isHangulLeadingJamo(codePoint) && isHangulVowelJamo(codePoints[index + 1])) {
+        width += 2;
+        index += isHangulTrailingJamo(codePoints[index + 2]) ? 2 : 1;
+        continue;
+      }
+      width += eastAsianWidth(codePoint, eastAsianWidthOptions);
+    }
+    return width;
+  }
+  function trailingWidth(visibleSegment, eastAsianWidthOptions) {
+    let extra = 0;
+    let first = true;
+    for (const character of visibleSegment) {
+      if (first) {
+        first = false;
+        continue;
+      }
+      if (spacingMarkRegex.test(character) || character >= "\uFF00" && character <= "\uFFEF") {
+        extra += eastAsianWidth(character.codePointAt(0), eastAsianWidthOptions);
+      }
+    }
+    return extra;
+  }
+  function stringWidth(input, options = {}) {
+    if (typeof input !== "string" || input.length === 0) {
+      return 0;
+    }
+    const {
+      ambiguousIsNarrow = true,
+      countAnsiEscapeCodes = false
+    } = options;
+    let string = input;
+    if (!countAnsiEscapeCodes && (string.includes("\x1B") || string.includes("\x9B"))) {
+      string = stripAnsi(string);
+    }
+    if (string.length === 0) {
+      return 0;
+    }
+    if (/^[\u0020-\u007E]*$/.test(string)) {
+      return string.length;
+    }
+    let width = 0;
+    const eastAsianWidthOptions = { ambiguousAsWide: !ambiguousIsNarrow };
+    for (const { segment } of segmenter.segment(string)) {
+      const visibleSegment = baseVisible(segment);
+      if (visibleSegment === void 0) {
+        continue;
+      }
+      if (rgiEmojiRegex.test(segment) || isDoubleWidthNonRgiEmojiSequence(segment)) {
+        width += 2;
+        continue;
+      }
+      const hangulWidth = hangulClusterWidth(visibleSegment, eastAsianWidthOptions);
+      if (hangulWidth !== void 0) {
+        width += hangulWidth;
+        continue;
+      }
+      const codePoint = visibleSegment.codePointAt(0);
+      width += eastAsianWidth(codePoint, eastAsianWidthOptions);
+      width += trailingWidth(visibleSegment, eastAsianWidthOptions);
+    }
+    return width;
+  }
+
+  // ../../../.yarn/cache/slice-ansi-npm-10.0.1-cf974cf5e8-f0fbdb3b86.zip/node_modules/slice-ansi/tokenize-ansi.js
+  var ESCAPE_CODE_POINT = 27;
+  var C1_DCS_CODE_POINT = 144;
+  var C1_SOS_CODE_POINT = 152;
+  var C1_CSI_CODE_POINT = 155;
+  var C1_ST_CODE_POINT = 156;
+  var C1_OSC_CODE_POINT = 157;
+  var C1_PM_CODE_POINT = 158;
+  var C1_APC_CODE_POINT = 159;
+  var CONTROL_STRING_STARTS = /* @__PURE__ */ new Set([
+    C1_DCS_CODE_POINT,
+    C1_SOS_CODE_POINT,
+    C1_OSC_CODE_POINT,
+    C1_PM_CODE_POINT,
+    C1_APC_CODE_POINT
+  ]);
+  var ESCAPES = /* @__PURE__ */ new Set([
+    ESCAPE_CODE_POINT,
+    C1_CSI_CODE_POINT,
+    C1_ST_CODE_POINT,
+    ...CONTROL_STRING_STARTS
+  ]);
+  var ESCAPE = "\x1B";
+  var ANSI_BELL = "\x07";
+  var ANSI_CSI = "[";
+  var ANSI_OSC = "]";
+  var ANSI_SGR_TERMINATOR = "m";
+  var ANSI_OSC_TERMINATOR = "\\";
+  var ANSI_STRING_TERMINATOR = `${ESCAPE}${ANSI_OSC_TERMINATOR}`;
+  var C1_OSC = "\x9D";
+  var C1_STRING_TERMINATOR = "\x9C";
+  var ANSI_HYPERLINK_ESC_PREFIX = `${ESCAPE}${ANSI_OSC}8;`;
+  var ANSI_HYPERLINK_C1_PREFIX = `${C1_OSC}8;`;
+  var CODE_POINT_CSI_PARAMETER_START = "0".codePointAt(0);
+  var CODE_POINT_CSI_PARAMETER_END = "?".codePointAt(0);
+  var CODE_POINT_CSI_INTERMEDIATE_START = " ".codePointAt(0);
+  var CODE_POINT_CSI_INTERMEDIATE_END = "/".codePointAt(0);
+  var CODE_POINT_CSI_FINAL_START = "@".codePointAt(0);
+  var CODE_POINT_CSI_FINAL_END = "~".codePointAt(0);
+  var SGR_RESET_CODE = 0;
+  var SGR_EXTENDED_COLOR_END_CODES = /* @__PURE__ */ new Map([
+    [38, 39],
+    [48, 49],
+    [58, 59]
+  ]);
+  var SGR_COLOR_LENGTHS = /* @__PURE__ */ new Map([
+    [5, 3],
+    [2, 5]
+  ]);
+  var GRAPHEME_SEGMENTER = new Intl.Segmenter(void 0, { granularity: "grapheme" });
+  var endCodeNumbers = /* @__PURE__ */ new Set();
+  for (const [, end] of ansi_styles_default.codes) {
+    endCodeNumbers.add(end);
+  }
+  function isCsiParameterCharacter(codePoint) {
+    return codePoint >= CODE_POINT_CSI_PARAMETER_START && codePoint <= CODE_POINT_CSI_PARAMETER_END;
+  }
+  function isCsiIntermediateCharacter(codePoint) {
+    return codePoint >= CODE_POINT_CSI_INTERMEDIATE_START && codePoint <= CODE_POINT_CSI_INTERMEDIATE_END;
+  }
+  function isCsiFinalCharacter(codePoint) {
+    return codePoint >= CODE_POINT_CSI_FINAL_START && codePoint <= CODE_POINT_CSI_FINAL_END;
+  }
+  function createControlParseResult(code, endIndex) {
+    return {
+      token: {
+        type: "control",
+        code
+      },
+      endIndex
+    };
+  }
+  function getSgrPrefix(code) {
+    return code.startsWith("\x9B") ? "\x9B" : `${ESCAPE}${ANSI_CSI}`;
+  }
+  function createSgrCode(prefix, values) {
+    return `${prefix}${values.join(";")}${ANSI_SGR_TERMINATOR}`;
+  }
+  function getSgrFragments(code) {
+    const fragments = [];
+    const sgrPrefix = getSgrPrefix(code);
+    const rawCodes = code.slice(sgrPrefix.length, -1).split(";");
+    let index = 0;
+    while (index < rawCodes.length) {
+      const codeNumber = Number.parseInt(rawCodes[index] || "0", 10);
+      if (Number.isNaN(codeNumber)) {
+        index++;
+        continue;
+      }
+      if (codeNumber === SGR_RESET_CODE) {
+        fragments.push({ type: "reset" });
+        index++;
+        continue;
+      }
+      if (endCodeNumbers.has(codeNumber)) {
+        fragments.push({
+          type: "end",
+          endCode: ansi_styles_default.color.ansi(codeNumber)
+        });
+        index++;
+        continue;
+      }
+      const extendedColorEndCode = SGR_EXTENDED_COLOR_END_CODES.get(codeNumber);
+      let fragmentLength = 1;
+      if (extendedColorEndCode !== void 0 && !rawCodes[index].includes(":")) {
+        const colorType = Number.parseInt(rawCodes[index + 1], 10);
+        const colorLength = SGR_COLOR_LENGTHS.get(colorType);
+        if (colorLength !== void 0 && index + colorLength <= rawCodes.length) {
+          fragmentLength = colorLength;
+        }
+      }
+      const endCode = extendedColorEndCode ?? ansi_styles_default.codes.get(codeNumber);
+      fragments.push({
+        type: "start",
+        code: createSgrCode(sgrPrefix, rawCodes.slice(index, index + fragmentLength)),
+        endCode: endCode === void 0 ? ansi_styles_default.reset.open : ansi_styles_default.color.ansi(endCode)
+      });
+      index += fragmentLength;
+    }
+    if (fragments.length === 0) {
+      fragments.push({ type: "reset" });
+    }
+    return fragments;
+  }
+  function parseCsiCode(string, index) {
+    const escapeCodePoint = string.codePointAt(index);
+    let sequenceStartIndex;
+    if (escapeCodePoint === ESCAPE_CODE_POINT) {
+      if (string[index + 1] !== ANSI_CSI) {
+        return;
+      }
+      sequenceStartIndex = index + 2;
+    } else if (escapeCodePoint === C1_CSI_CODE_POINT) {
+      sequenceStartIndex = index + 1;
+    } else {
+      return;
+    }
+    for (let sequenceIndex = sequenceStartIndex; sequenceIndex < string.length; sequenceIndex++) {
+      const codePoint = string.codePointAt(sequenceIndex);
+      if (isCsiFinalCharacter(codePoint)) {
+        const code = string.slice(index, sequenceIndex + 1);
+        if (string[sequenceIndex] !== ANSI_SGR_TERMINATOR || !new RegExp("^[\\d:;]*$", "v").test(string.slice(sequenceStartIndex, sequenceIndex))) {
+          return createControlParseResult(code, sequenceIndex + 1);
+        }
+        return {
+          token: {
+            type: "sgr",
+            code,
+            fragments: getSgrFragments(code)
+          },
+          endIndex: sequenceIndex + 1
+        };
+      }
+      if (isCsiParameterCharacter(codePoint) || isCsiIntermediateCharacter(codePoint)) {
+        continue;
+      }
+      const endIndex = sequenceIndex;
+      return createControlParseResult(string.slice(index, endIndex), endIndex);
+    }
+    return createControlParseResult(string.slice(index), string.length);
+  }
+  function createControlStringParseResult(string, index, endIndex, terminator) {
+    const code = string.slice(index, endIndex);
+    const hyperlinkPrefix = code.startsWith(ANSI_HYPERLINK_ESC_PREFIX) ? ANSI_HYPERLINK_ESC_PREFIX : ANSI_HYPERLINK_C1_PREFIX;
+    if (!code.startsWith(hyperlinkPrefix)) {
+      return createControlParseResult(code, endIndex);
+    }
+    const uriStart = code.indexOf(";", hyperlinkPrefix.length);
+    const contentEnd = code.length - terminator.length;
+    if (uriStart === -1 || uriStart >= contentEnd) {
+      return createControlParseResult(code, endIndex);
+    }
+    return {
+      token: {
+        type: "hyperlink",
+        code,
+        action: uriStart + 1 === contentEnd ? "close" : "open",
+        closePrefix: `${hyperlinkPrefix};`,
+        terminator
+      },
+      endIndex
+    };
+  }
+  function parseControlStringCode(string, index) {
+    const codePoint = string.codePointAt(index);
+    const command = codePoint === ESCAPE_CODE_POINT ? string.codePointAt(index + 1) + 64 : codePoint;
+    const sequenceStartIndex = index + (codePoint === ESCAPE_CODE_POINT ? 2 : 1);
+    if (command === C1_ST_CODE_POINT) {
+      return createControlParseResult(string.slice(index, sequenceStartIndex), sequenceStartIndex);
+    }
+    if (!CONTROL_STRING_STARTS.has(command)) {
+      return;
+    }
+    for (let sequenceIndex = sequenceStartIndex; sequenceIndex < string.length; sequenceIndex++) {
+      if (command === C1_OSC_CODE_POINT && string[sequenceIndex] === ANSI_BELL) {
+        return createControlStringParseResult(string, index, sequenceIndex + 1, ANSI_BELL);
+      }
+      if (string[sequenceIndex] === ESCAPE && string[sequenceIndex + 1] === ANSI_OSC_TERMINATOR) {
+        return createControlStringParseResult(string, index, sequenceIndex + 2, ANSI_STRING_TERMINATOR);
+      }
+      if (string[sequenceIndex] === C1_STRING_TERMINATOR) {
+        return createControlStringParseResult(string, index, sequenceIndex + 1, C1_STRING_TERMINATOR);
+      }
+    }
+    return createControlParseResult(string.slice(index), string.length);
+  }
+  function parseAnsiCode(string, index) {
+    return parseControlStringCode(string, index) || parseCsiCode(string, index);
+  }
+  function appendAnsiTokens(string, index, tokens) {
+    while (index < string.length) {
+      const nextCodePoint = string.codePointAt(index);
+      if (!ESCAPES.has(nextCodePoint)) {
+        break;
+      }
+      const escapeCode = parseAnsiCode(string, index);
+      if (!escapeCode) {
+        break;
+      }
+      tokens.push(escapeCode.token);
+      index = escapeCode.endIndex;
+    }
+    return index;
+  }
+  function parseCharacterTokenWithRawSegmentation(index, graphemeSegments) {
+    const segment = graphemeSegments.containing(index);
+    if (!segment || segment.index !== index) {
+      return;
+    }
+    return {
+      token: {
+        type: "character",
+        // Intentionally preserve UAX29 behavior (GB3): CRLF is one grapheme cluster.
+        value: segment.segment,
+        visibleWidth: stringWidth(segment.segment)
+      },
+      endIndex: index + segment.segment.length
+    };
+  }
+  function tokenizeAnsiWithVisibleSegmentation(string, { endCharacter = Infinity } = {}) {
+    const tokens = [];
+    let visibleString = "";
+    let index = 0;
+    while (index < string.length) {
+      const codePoint = string.codePointAt(index);
+      if (ESCAPES.has(codePoint)) {
+        const code = parseAnsiCode(string, index);
+        if (code) {
+          tokens.push(code.token);
+          index = code.endIndex;
+          continue;
+        }
+      }
+      const value = String.fromCodePoint(codePoint);
+      visibleString += value;
+      tokens.push({ type: "text", value, visibleEnd: visibleString.length });
+      index += value.length;
+    }
+    const graphemes = [];
+    let tokenIndex = 0;
+    let visibleCount = 0;
+    for (const { segment, index: segmentIndex } of GRAPHEME_SEGMENTER.segment(visibleString)) {
+      while (tokens[tokenIndex].type !== "text") {
+        graphemes.push(tokens[tokenIndex]);
+        tokenIndex++;
+      }
+      if (segmentIndex > 0 && visibleCount >= endCharacter) {
+        return graphemes;
+      }
+      const startIndex = tokenIndex;
+      const visibleEnd = segmentIndex + segment.length;
+      do {
+        tokenIndex++;
+      } while (tokens[tokenIndex - 1].visibleEnd !== visibleEnd);
+      const visibleWidth = stringWidth(segment);
+      graphemes.push({
+        type: "character",
+        value: segment,
+        visibleWidth,
+        parts: tokens.slice(startIndex, tokenIndex)
+      });
+      visibleCount += visibleWidth;
+    }
+    while (tokenIndex < tokens.length) {
+      graphemes.push(tokens[tokenIndex]);
+      tokenIndex++;
+    }
+    return graphemes;
+  }
+  function areValuesInSameGrapheme(leftValue, rightValue) {
+    const segment = GRAPHEME_SEGMENTER.segment(leftValue + rightValue).containing(leftValue.length);
+    return segment.index < leftValue.length;
+  }
+  function tokenizeAnsi(string, { endCharacter = Infinity } = {}) {
+    const tokens = [];
+    const graphemeSegments = GRAPHEME_SEGMENTER.segment(string);
+    let index = 0;
+    let visibleCount = 0;
+    let previousCharacter;
+    while (index < string.length) {
+      index = appendAnsiTokens(string, index, tokens);
+      if (index === string.length) {
+        break;
+      }
+      const characterToken = parseCharacterTokenWithRawSegmentation(index, graphemeSegments);
+      if (!characterToken || previousCharacter && index > previousCharacter.endIndex && areValuesInSameGrapheme(previousCharacter.token.value, characterToken.token.value)) {
+        return tokenizeAnsiWithVisibleSegmentation(string, { endCharacter });
+      }
+      if (previousCharacter && visibleCount >= endCharacter) {
+        break;
+      }
+      tokens.push(characterToken.token);
+      index = characterToken.endIndex;
+      visibleCount += characterToken.token.visibleWidth;
+      previousCharacter = characterToken;
+    }
+    return tokens;
+  }
+
+  // ../../../.yarn/cache/slice-ansi-npm-10.0.1-cf974cf5e8-f0fbdb3b86.zip/node_modules/slice-ansi/index.js
+  var SliceOutput = class {
+    #phase = "before";
+    #styles = /* @__PURE__ */ new Map();
+    #hyperlink;
+    #checkpoint;
+    #output = [];
+    #writeText(value) {
+      if (this.#phase === "before") {
+        return;
+      }
+      this.#output.push(value);
+      this.#checkpoint = void 0;
+      if (this.#hyperlink?.phase === "pending") {
+        this.#hyperlink = { phase: "visible", token: this.#hyperlink.token };
+      }
+    }
+    #writeSgr(token, isPastEnd) {
+      const hasStart = token.fragments.some((fragment) => fragment.type === "start");
+      if (isPastEnd) {
+        const hasClosingEffect = token.fragments.some(({ type, endCode }) => type === "reset" && this.#styles.size > 0 || type === "end" && this.#styles.has(endCode));
+        if (hasStart || !hasClosingEffect) {
+          return;
+        }
+      }
+      if (hasStart && !this.#checkpoint && this.#phase === "emitting") {
+        this.#checkpoint = { outputLength: this.#output.length, styles: new Map(this.#styles), hyperlink: this.#hyperlink };
+      }
+      this.#applySgrFragments(token.fragments);
+      if (this.#phase === "emitting") {
+        this.#output.push(token.code);
+      }
+    }
+    #applySgrFragments(fragments) {
+      for (const fragment of fragments) {
+        switch (fragment.type) {
+          case "reset": {
+            this.#styles.clear();
+            break;
+          }
+          case "end": {
+            this.#styles.delete(fragment.endCode);
+            break;
+          }
+          case "start": {
+            this.#styles.delete(fragment.endCode);
+            this.#styles.set(fragment.endCode, fragment.code);
+            break;
+          }
+          default: {
+            break;
+          }
+        }
+      }
+    }
+    #openHyperlink(token) {
+      if (this.#phase === "before") {
+        this.#hyperlink = { phase: "inherited", token };
+        return;
+      }
+      this.#hyperlink = { phase: "pending", token, outputIndex: this.#output.length };
+      this.#output.push(token.code);
+    }
+    #settleHyperlink() {
+      const hyperlink = this.#hyperlink;
+      if (!hyperlink) {
+        return;
+      }
+      if (hyperlink.phase === "visible") {
+        this.#output.push(`${hyperlink.token.closePrefix}${hyperlink.token.terminator}`);
+      } else if (hyperlink.phase === "pending") {
+        this.#output[hyperlink.outputIndex] = "";
+      }
+      this.#hyperlink = void 0;
+    }
+    #writeHyperlink(token, isPastEnd) {
+      if (isPastEnd && (token.action !== "close" || !this.#hyperlink)) {
+        return;
+      }
+      if (token.action === "open") {
+        this.#settleHyperlink();
+        this.#openHyperlink(token);
+        return;
+      }
+      if (this.#hyperlink?.phase === "pending") {
+        this.#settleHyperlink();
+        return;
+      }
+      this.#hyperlink = void 0;
+      if (this.#phase === "emitting") {
+        this.#output.push(token.code);
+      }
+    }
+    begin() {
+      if (this.#phase === "emitting") {
+        return;
+      }
+      this.#phase = "emitting";
+      this.#output.push(...this.#styles.values());
+      if (this.#hyperlink) {
+        this.#openHyperlink(this.#hyperlink.token);
+      }
+    }
+    write(token, isPastEnd = false) {
+      switch (token.type) {
+        case "sgr": {
+          this.#writeSgr(token, isPastEnd);
+          break;
+        }
+        case "hyperlink": {
+          this.#writeHyperlink(token, isPastEnd);
+          break;
+        }
+        case "control": {
+          if (!isPastEnd && this.#phase === "emitting") {
+            this.#output.push(token.code);
+          }
+          break;
+        }
+        case "text": {
+          this.#writeText(token.value);
+          break;
+        }
+        case "character": {
+          if (token.parts) {
+            for (const part of token.parts) {
+              this.write(part);
+            }
+          } else {
+            this.#writeText(token.value);
+          }
+          break;
+        }
+        default: {
+          break;
+        }
+      }
+    }
+    discardPending() {
+      if (this.#hyperlink?.phase !== "visible") {
+        this.#settleHyperlink();
+      }
+      if (!this.#checkpoint) {
+        return;
+      }
+      this.#output.length = this.#checkpoint.outputLength;
+      this.#styles = this.#checkpoint.styles;
+      this.#hyperlink = this.#checkpoint.hyperlink;
+      this.#checkpoint = void 0;
+    }
+    finish() {
+      if (this.#phase === "before") {
+        return "";
+      }
+      this.#settleHyperlink();
+      this.#output.push(...[...this.#styles.keys()].toReversed());
+      return this.#output.join("");
+    }
+  };
+  function sliceAnsi(string, start, end) {
+    if (end <= start || string.length === 0) {
+      return "";
+    }
+    const output = new SliceOutput();
+    let position = 0;
+    for (const token of tokenizeAnsi(string, { endCharacter: end })) {
+      const isPastEnd = end !== void 0 && position >= end;
+      if (token.type === "character") {
+        if (isPastEnd || end !== void 0 && position + token.visibleWidth > end) {
+          output.discardPending();
+          break;
+        }
+        if (position >= start) {
+          output.begin();
+        }
+        output.write(token);
+        position += token.visibleWidth;
+      } else {
+        output.write(token, isPastEnd);
+      }
+    }
+    return output.finish();
+  }
+
   // ../shared/src/supervisor/hansi.ts
   var ESC = `\x1B`;
   var CSI = ESC + `[`;
@@ -17356,17 +17345,50 @@ ${exception.mark.snippet}`;
       _Hansi.cursorUp(lines);
     }
     static cursorUp(lines = 1) {
+      if (lines <= 0) {
+        return;
+      }
       process.stdout.write(CSI + `${lines}A`);
     }
     static clearScreenDown() {
       process.stdout.write(CSI + `J`);
     }
+    // Terminal rows `content` occupies at `width` columns, counting
+    // double-width characters as two columns.
     static linesRequired(content, width) {
-      const wrapRegex = new RegExp(`([^
-]{0,${width}})(
-)?`, `gm`);
-      const wrappedContent = stripAnsi(content).match(wrapRegex) ?? [``];
-      return wrappedContent.length - 1;
+      const lines = stripAnsi(content).split(`
+`);
+      const last = lines.pop() ?? ``;
+      const rows = (line) => Math.max(1, Math.ceil(stringWidth(line) / width));
+      return lines.reduce((total, line) => total + rows(line), 0) + (last === `` ? 0 : rows(last));
+    }
+    // One running package in the progress display, split over two or three
+    // lines when it does not fit in `columns`.
+    static progressLine({
+      index,
+      name,
+      at,
+      path: path7,
+      runScript,
+      time,
+      columns
+    }) {
+      const fits = (text) => stringWidth(text) <= columns;
+      const fit = (text) => `${sliceAnsi(text, 0, columns)}
+`;
+      const spacer = ` `.repeat(stringWidth(index));
+      const line = `${index} ${name}${at}${path7} ${runScript} ${time}`;
+      if (fits(line)) {
+        return `${line}
+`;
+      }
+      const nameAtPath = `${index} ${name}${at}${path7}`;
+      const scriptAndTime = fit(`${spacer} ${runScript} ${time}`);
+      if (fits(nameAtPath)) {
+        return `${nameAtPath}
+${scriptAndTime}`;
+      }
+      return fit(`${index} ${path7}`) + fit(`${spacer} ${name}`) + scriptAndTime;
     }
   };
 
@@ -19363,50 +19385,19 @@ ${finalLine}
           formatTimestampDifference(thread.start, timestamp),
           import_core13.FormatType.RANGE
         ) : "";
-        const indexString = generateIndexString(i++);
-        const indexSpacer = ` `.repeat(indexString.length - 1);
-        const referenceString = import_core13.formatUtils.pretty(
-          this.configuration,
-          thread.name,
-          import_core13.FormatType.NAME
-        );
-        let outputString = `${indexString} ${referenceString}${import_core13.formatUtils.pretty(
-          this.configuration,
-          "@",
-          "grey"
-        )}${pathString} ${runScriptString} ${timeString}
-`;
-        let outputSegment1 = ``;
-        let outputSegment2 = ``;
-        let outputSegment3 = ``;
-        if (stripAnsi(outputString).length >= process.stdout.columns) {
-          outputSegment1 = `${indexString} ${pathString}${referenceString}
-`;
-          outputSegment2 = `${indexSpacer} ${runScriptString} ${timeString}
-`;
-          if (stripAnsi(outputSegment1).length >= process.stdout.columns) {
-            outputSegment1 = sliceAnsi(
-              `${indexString} ${pathString}
-`,
-              0,
-              process.stdout.columns
-            );
-            outputSegment2 = sliceAnsi(
-              `${indexSpacer} ${referenceString}
-`,
-              0,
-              process.stdout.columns
-            );
-            outputSegment3 = sliceAnsi(
-              `${indexSpacer} ${runScriptString} ${timeString}
-`,
-              0,
-              process.stdout.columns
-            );
-          }
-          outputString = outputSegment1 + outputSegment2 + outputSegment3;
-        }
-        output += outputString;
+        output += Hansi.progressLine({
+          index: generateIndexString(i++),
+          name: import_core13.formatUtils.pretty(
+            this.configuration,
+            thread.name,
+            import_core13.FormatType.NAME
+          ),
+          at: import_core13.formatUtils.pretty(this.configuration, "@", "grey"),
+          path: pathString,
+          runScript: runScriptString,
+          time: timeString,
+          columns: process.stdout.columns
+        });
       }
       for (i; i < this.concurrency + 1; ) {
         output += `${generateIndexString(i++)} ${idleString}
@@ -20341,8 +20332,8 @@ that both packages can depend on.
 
   // src/commands/buildQuery/index.ts
   var import_cli2 = __require("@yarnpkg/cli");
-  var import_core18 = __require("@yarnpkg/core");
   var import_core19 = __require("@yarnpkg/core");
+  var import_core20 = __require("@yarnpkg/core");
   var import_clipanion2 = __require("clipanion");
 
   // src/commands/buildQuery/utils/getName.ts
@@ -20355,35 +20346,28 @@ that both packages can depend on.
     }
     return value.name;
   };
+  var getWorkspaceName = (workspace) => workspace.manifest.name ? getName(workspace.manifest.name) : workspace.relativeCwd;
 
   // src/commands/buildQuery/utils/getInternalDependencies.ts
+  var import_core16 = __require("@yarnpkg/core");
   var getInternalDependencies = ({
     workspace,
     project
   }) => {
-    const dependencies = Array.from(workspace.manifest.dependencies.values()).map(
-      (value) => getName(value)
-    );
-    const internalDependencies = Array.from(project.workspaces.values()).map(
-      (value) => getName(value.manifest.name)
-    );
-    return dependencies.filter((value) => internalDependencies.includes(value));
-  };
-
-  // src/commands/buildQuery/utils/getWorkspace.ts
-  var getWorkspaceByName = ({
-    project,
-    workspaceName
-  }) => {
-    const workspace = project.workspaces.find((value) => {
-      const name = getName(value.manifest.name);
-      return name === workspaceName;
-    });
-    return workspace;
+    const internal = /* @__PURE__ */ new Set();
+    for (const dependencyType of import_core16.Manifest.hardDependencies) {
+      for (const descriptor of workspace.manifest.getForScope(dependencyType).values()) {
+        const dependency = project.tryWorkspaceByDescriptor(descriptor);
+        if (dependency !== null) {
+          internal.add(dependency);
+        }
+      }
+    }
+    return Array.from(internal);
   };
 
   // src/commands/buildQuery/display/workspace/dependencies/displayDependency.ts
-  var import_core16 = __require("@yarnpkg/core");
+  var import_core17 = __require("@yarnpkg/core");
 
   // src/commands/buildQuery/display/paddingLeft.ts
   var DefaultCharacters = {
@@ -20412,39 +20396,29 @@ that both packages can depend on.
   };
 
   // src/commands/buildQuery/display/workspace/dependencies/displayDependency.ts
-  var COLOR2 = import_core16.FormatType.NAME;
+  var COLOR2 = import_core17.FormatType.NAME;
   var ERROR_COLOR = "red";
   var displayDependency = ({
     format,
     circular,
     dependency,
     parents,
-    current,
     project,
     padding = 0
   }) => {
     if (circular) {
       paddingLeft({ format, padding: padding + 1 });
-      process.stdout.write(format(dependency, COLOR2));
+      process.stdout.write(format(getWorkspaceName(dependency), COLOR2));
       process.stdout.write(format(" -> circular dependency", ERROR_COLOR));
-      process.stdout.write("\n");
-      return;
-    }
-    const workspace = getWorkspaceByName({ project, workspaceName: dependency });
-    if (!workspace) {
-      paddingLeft({ format, padding: padding + 1 });
-      process.stdout.write(dependency);
-      process.stdout.write(format("-> incorrect dependency", ERROR_COLOR));
       process.stdout.write("\n");
       return;
     }
     displayWorkspace({
       format,
       project,
-      parent: current,
-      parents: [...parents, current],
+      parents,
       padding: padding + 1,
-      workspace
+      workspace: dependency
     });
   };
 
@@ -20452,37 +20426,32 @@ that both packages can depend on.
   var displayDependencies = ({
     format,
     workspace,
-    parent,
     parents,
     project,
     padding = 0
   }) => {
-    const dependencies = getInternalDependencies({ workspace, project });
-    for (const dependency of dependencies) {
+    const ancestors = [...parents, workspace.relativeCwd];
+    for (const dependency of getInternalDependencies({ workspace, project })) {
       displayDependency({
         format,
-        workspace,
         project,
         padding,
-        parent,
-        parents,
-        current: getName(workspace.manifest.name),
-        circular: parent === dependency || parents.includes(dependency),
+        parents: ancestors,
+        circular: ancestors.includes(dependency.relativeCwd),
         dependency
       });
     }
   };
 
   // src/commands/buildQuery/display/workspace/displayName.ts
-  var import_core17 = __require("@yarnpkg/core");
-  var COLOR3 = import_core17.FormatType.NAME;
+  var import_core18 = __require("@yarnpkg/core");
+  var COLOR3 = import_core18.FormatType.NAME;
   var displayName = ({
     format,
     workspace,
     padding = 0
   }) => {
-    const { name: value } = workspace.manifest;
-    const name = getName(value);
+    const name = getWorkspaceName(workspace);
     paddingLeft({ format, padding });
     process.stdout.write(format(name, COLOR3));
     process.stdout.write("\n");
@@ -20494,11 +20463,10 @@ that both packages can depend on.
     workspace,
     project,
     parents,
-    padding = 0,
-    parent
+    padding = 0
   }) => {
     displayName({ workspace, padding, format });
-    displayDependencies({ parents, workspace, project, padding, parent, format });
+    displayDependencies({ parents, workspace, project, padding, format });
   };
 
   // src/commands/buildQuery/display/paddingTop.ts
@@ -20510,7 +20478,7 @@ that both packages can depend on.
 
   // src/commands/buildQuery/display/welcome.ts
   var welcome = ({ workspace, format }) => {
-    const name = getName(workspace.manifest.name);
+    const name = getWorkspaceName(workspace);
     process.stdout.write(`Build query for package: ${format(name, "bold")}`);
     paddingTop({ padding: 1 });
   };
@@ -20520,28 +20488,27 @@ that both packages can depend on.
     static paths = [[`build`, "query"]];
     static usage = import_clipanion2.Command.Usage({
       category: `Build commands`,
-      description: `prints out dependency graph for current package`,
+      description: `prints the dependency graph for the current package`,
       details: `
-          In a monorepo with internal packages that depend on others, this command
-          will traverse the dependency graph and efficiently ensure, the packages
-          are built in the right order.
-
+          Prints the workspaces the current package depends on, and theirs in
+          turn, through the same dependencies and devDependencies that
+          \`yarn build\` follows. Circular dependencies are marked.
         `
     });
     async execute() {
-      const configuration = await import_core19.Configuration.find(
+      const configuration = await import_core20.Configuration.find(
         this.context.cwd,
         this.context.plugins
       );
-      const { project, workspace } = await import_core19.Project.find(
+      const { project, workspace } = await import_core20.Project.find(
         configuration,
         this.context.cwd
       );
       if (!workspace) {
-        return 0;
+        throw new import_cli2.WorkspaceRequiredError(project.cwd, this.context.cwd);
       }
       const format = (string, color) => {
-        return import_core18.formatUtils.pretty(configuration, string, color);
+        return import_core19.formatUtils.pretty(configuration, string, color);
       };
       paddingTop({ padding: 1 });
       welcome({ workspace, format });
