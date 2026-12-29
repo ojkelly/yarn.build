@@ -1,5 +1,5 @@
 import { FormatType, Workspace } from "@yarnpkg/core";
-import { getName } from "../../utils/index.js";
+import { getWorkspaceName } from "../../utils/index.js";
 import { DisplayFormatType } from "../displayFormatType.js";
 import { paddingLeft } from "../paddingLeft.js";
 
@@ -16,8 +16,7 @@ export const displayName = ({
   workspace,
   padding = 0,
 }: DisplayNameProps): void => {
-  const { name: value } = workspace.manifest;
-  const name = getName(value);
+  const name = getWorkspaceName(workspace);
 
   paddingLeft({ format, padding });
   process.stdout.write(format(name, COLOR));

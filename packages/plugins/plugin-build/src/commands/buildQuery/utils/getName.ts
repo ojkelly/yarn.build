@@ -1,4 +1,4 @@
-import { Ident } from "@yarnpkg/core";
+import { Ident, Workspace } from "@yarnpkg/core";
 import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
 
 export const getName = (value: Maybe<Ident>): string => {
@@ -11,3 +11,9 @@ export const getName = (value: Maybe<Ident>): string => {
 
   return value.name;
 };
+
+// A workspace without a name in its manifest is shown by its path.
+export const getWorkspaceName = (workspace: Workspace): string =>
+  workspace.manifest.name
+    ? getName(workspace.manifest.name)
+    : workspace.relativeCwd;

@@ -1,9 +1,5 @@
 import { Project, Workspace } from "@yarnpkg/core";
-import {
-  getInternalDependencies,
-  getName,
-} from "@yarn.build/yarn-plugin-build/src/commands/buildQuery/utils/index.js";
-import { Maybe } from "@ojkelly/yarn-build-shared/src/types/index.js";
+import { getInternalDependencies } from "../../../utils/index.js";
 import { displayDependency } from "./displayDependency.js";
 import { DisplayFormatType } from "../../index.js";
 
@@ -11,30 +7,26 @@ interface DisplayDependenciesProps {
   workspace: Workspace;
   project: Project;
   padding?: number;
+  // relativeCwd of every workspace above this one in the tree
   parents: string[];
-  parent?: Maybe<string>;
   format: DisplayFormatType;
 }
 export const displayDependencies = ({
   format,
   workspace,
-  parent,
   parents,
   project,
   padding = 0,
 }: DisplayDependenciesProps): void => {
-  const dependencies = getInternalDependencies({ workspace, project });
+  const ancestors = [...parents, workspace.relativeCwd];
 
-  for (const dependency of dependencies) {
+  for (const dependency of getInternalDependencies({ workspace, project })) {
     displayDependency({
       format,
-      workspace,
       project,
       padding,
-      parent,
-      parents,
-      current: getName(workspace.manifest.name),
-      circular: parent === dependency || parents.includes(dependency),
+      parents: ancestors,
+      circular: ancestors.includes(dependency.relativeCwd),
       dependency,
     });
   }

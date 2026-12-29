@@ -1,6 +1,6 @@
 import { DisplayFormatType } from "./displayFormatType.js";
 import { Workspace } from "@yarnpkg/core";
-import { getName } from "../utils/index.js";
+import { getWorkspaceName } from "../utils/index.js";
 import { paddingTop } from "./paddingTop.js";
 
 interface WelcomeProps {
@@ -8,7 +8,7 @@ interface WelcomeProps {
   format: DisplayFormatType;
 }
 export const welcome = ({ workspace, format }: WelcomeProps): void => {
-  const name = getName(workspace.manifest.name);
+  const name = getWorkspaceName(workspace);
 
   process.stdout.write(`Build query for package: ${format(name, "bold")}`);
   paddingTop({ padding: 1 });
