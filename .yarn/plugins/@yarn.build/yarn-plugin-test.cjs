@@ -17337,34 +17337,75 @@ ${exception.mark.snippet}`;
   }
 
   // ../shared/src/supervisor/hansi.ts
-  var ESC = `\x1B`;
-  var CSI = ESC + `[`;
-  var Hansi = class _Hansi {
-    static pad(lines = 1) {
-      for (let i = 0; i < lines; i++) {
-        process.stdout.write(`
-`);
+  var CSI = `\x1B[`;
+  var SYNC_START = `${CSI}?2026h`;
+  var SYNC_END = `${CSI}?2026l`;
+  var HIDE_CURSOR = `${CSI}?25l`;
+  var SHOW_CURSOR = `${CSI}?25h`;
+  var ERASE_LINE_END = `${CSI}K`;
+  var ERASE_DOWN = `${CSI}J`;
+  var cursorUp = (lines) => lines > 0 ? `${CSI}${lines}A` : ``;
+  var LiveRegion = class {
+    constructor(size) {
+      this.size = size;
+    }
+    size;
+    previous = [];
+    columns = 0;
+    cursorHidden = false;
+    render(frame) {
+      const { columns, rows } = this.size();
+      const next = this.toRows(frame, columns, rows);
+      const previous = this.previous;
+      const resized = previous.length > 0 && columns !== this.columns;
+      if (!resized && next.length === previous.length && next.every((row, index) => row === previous[index])) {
+        return ``;
       }
-      _Hansi.cursorUp(lines);
-    }
-    static cursorUp(lines = 1) {
-      if (lines <= 0) {
-        return;
+      let output = this.cursorHidden ? `` : HIDE_CURSOR;
+      output += `${cursorUp(previous.length)}\r`;
+      if (resized) {
+        output += ERASE_DOWN;
       }
-      process.stdout.write(CSI + `${lines}A`);
+      next.forEach((row, index) => {
+        if (resized || row !== previous[index]) {
+          output += `${row}${ERASE_LINE_END}`;
+        }
+        output += `\r
+`;
+      });
+      if (!resized && next.length < previous.length) {
+        output += ERASE_DOWN;
+      }
+      this.previous = next;
+      this.columns = columns;
+      this.cursorHidden = true;
+      return `${SYNC_START}${output}${SYNC_END}`;
     }
-    static clearScreenDown() {
-      process.stdout.write(CSI + `J`);
+    // Erase the block and show the cursor again.
+    clear() {
+      if (!this.cursorHidden) {
+        return ``;
+      }
+      const output = `${cursorUp(this.previous.length)}\r${ERASE_DOWN}${SHOW_CURSOR}`;
+      this.previous = [];
+      this.cursorHidden = false;
+      return `${SYNC_START}${output}${SYNC_END}`;
     }
-    // Terminal rows `content` occupies at `width` columns, counting
-    // double-width characters as two columns.
-    static linesRequired(content, width) {
-      const lines = stripAnsi(content).split(`
+    // One string per terminal row. Rows stop one column short of the width so
+    // the terminal never wraps them, and the block stops one row short of the
+    // height so the cursor can always move back to its top.
+    toRows(frame, columns, rows) {
+      const lines = frame.endsWith(`
+`) ? frame.slice(0, -1).split(`
+`) : frame.split(`
 `);
-      const last = lines.pop() ?? ``;
-      const rows = (line) => Math.max(1, Math.ceil(stringWidth(line) / width));
-      return lines.reduce((total, line) => total + rows(line), 0) + (last === `` ? 0 : rows(last));
+      const width = Math.max(1, columns - 1);
+      return lines.slice(0, Math.max(1, rows - 1)).map(
+        (line) => stringWidth(line) > width ? sliceAnsi(line, 0, width) : line
+      );
     }
+  };
+  var Hansi = class {
     // One running package in the progress display, split over two or three
     // lines when it does not fit in `columns`.
     static progressLine({
@@ -18598,13 +18639,17 @@ ${scriptAndTime}`;
       mutex: pLimit(1),
       totalJobs: 0,
       skipCount: 0,
-      previousOutput: ``,
       successCount: 0,
       failCount: 0,
       ignoredCount: 0,
       workspaces: {},
       done: false
     };
+    // the interactive progress display
+    progress = new LiveRegion(() => ({
+      columns: process.stdout.columns || 80,
+      rows: process.stdout.rows || 24
+    }));
     header = "";
     nextUnitOfWork = [];
     errorLogFile;
@@ -19233,7 +19278,7 @@ ${scriptAndTime}`;
           }
         }
         if (!isNonInteractive) {
-          Hansi.pad(this.concurrency + 3);
+          process.once("exit", () => process.stdout.write(SHOW_CURSOR));
         }
         if (isNonInteractive) {
           process.stdout.write(
@@ -19299,23 +19344,16 @@ ${finalLine}
         return;
       }
       const waitTime = 90;
-      let output = "";
       if (isNonInteractive) {
         this.updateProgressCI(timestamp);
       } else {
-        output = this.generateProgressString(timestamp);
-        Hansi.cursorUp(
-          Hansi.linesRequired(
-            this.runReport.previousOutput,
-            process.stdout.columns
-          )
+        const frame = this.progress.render(
+          this.generateProgressString(timestamp)
         );
-        Hansi.clearScreenDown();
+        if (frame !== "") {
+          process.stdout.write(frame);
+        }
       }
-      if (typeof output !== `undefined` && typeof output === `string`) {
-        process.stdout.write(output);
-      }
-      this.runReport.previousOutput = output;
       delay(waitTime).then(() => {
         this.raf(this.waitUntilDone);
       });
@@ -19399,7 +19437,8 @@ ${finalLine}
           path: pathString,
           runScript: runScriptString,
           time: timeString,
-          columns: process.stdout.columns
+          // the progress display keeps rows one column short of the width
+          columns: Math.max(1, (process.stdout.columns || 80) - 1)
         });
       }
       for (i; i < this.concurrency + 1; ) {
@@ -19453,13 +19492,7 @@ ${finalLine}
     };
     generateFinalReport = () => {
       if (!isNonInteractive) {
-        Hansi.cursorUp(
-          Hansi.linesRequired(
-            this.runReport.previousOutput,
-            process.stdout.columns
-          )
-        );
-        Hansi.clearScreenDown();
+        process.stdout.write(this.progress.clear());
       }
       let printOutput = false;
       let output = "";
