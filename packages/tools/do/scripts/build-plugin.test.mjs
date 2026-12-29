@@ -60,4 +60,20 @@ describe("tools/do scripts/build-plugin.js", () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toMatch(/ENOENT/);
   });
+
+  it.each(["plugin-all", "plugin-build", "plugin-test"])(
+    "%s publishes the bundle that build-plugin writes",
+    (plugin) => {
+      const manifest = JSON.parse(
+        fs.readFileSync(
+          path.resolve(doRoot, "../../plugins", plugin, "package.json"),
+          "utf8",
+        ),
+      );
+
+      expect(manifest.publishConfig.main).toBe(
+        `./bundles/@yarnpkg/${plugin}.js`,
+      );
+    },
+  );
 });

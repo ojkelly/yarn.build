@@ -13,7 +13,7 @@
   "type": "module",
   "main": "./src/index.ts",
   "publishConfig": {
-    "main": "./bundles/@ojkelly/plugin-all.js"
+    "main": "./bundles/@yarnpkg/plugin-all.js"
   },
   "scripts": {
     "build": "do build-plugin",

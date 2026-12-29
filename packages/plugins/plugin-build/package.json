@@ -13,7 +13,7 @@
   "type": "module",
   "main": "./src/index.ts",
   "publishConfig": {
-    "main": "./bundles/@yarn.build/plugin-build.js"
+    "main": "./bundles/@yarnpkg/plugin-build.js"
   },
   "scripts": {
     "build": "do build-plugin",
