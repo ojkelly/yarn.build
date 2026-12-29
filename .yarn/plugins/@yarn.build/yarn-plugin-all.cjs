@@ -17402,7 +17402,7 @@ ${exception.mark.snippet}`;
       );
     }
   };
-  var Hansi = class {
+  var Printer = class {
     // One running package in the progress display, split over two or three
     // lines when it does not fit in `columns`.
     static progressLine({
@@ -19423,7 +19423,7 @@ ${finalLine}
           formatTimestampDifference(thread.start, timestamp),
           import_core13.FormatType.RANGE
         ) : "";
-        output += Hansi.progressLine({
+        output += Printer.progressLine({
           index: generateIndexString(i++),
           name: import_core13.formatUtils.pretty(
             this.configuration,
