@@ -34,6 +34,7 @@
     "object-hash": "^3.0.0",
     "p-limit": "^7.3.3",
     "slice-ansi": "^10.0.1",
+    "string-width": "^8.3.0",
     "strip-ansi": "^7.2.0",
     "yup": "^1.7.1"
   },

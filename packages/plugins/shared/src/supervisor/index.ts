@@ -24,7 +24,6 @@ import { EventEmitter } from "events";
 import PLimit, { LimitFunction } from "p-limit";
 import fs from "fs";
 import stripAnsi from "strip-ansi";
-import sliceAnsi from "slice-ansi";
 import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph.js";
 import { Hansi } from "./hansi.js";
 import {
@@ -1245,50 +1244,19 @@ class RunSupervisor {
             FormatType.RANGE,
           )
         : "";
-      const indexString = generateIndexString(i++);
-      const indexSpacer = ` `.repeat(indexString.length - 1);
-      const referenceString = formatUtils.pretty(
-        this.configuration,
-        thread.name,
-        FormatType.NAME,
-      );
-
-      let outputString = `${indexString} ${referenceString}${formatUtils.pretty(
-        this.configuration,
-        "@",
-        "grey",
-      )}${pathString} ${runScriptString} ${timeString}\n`;
-
-      // If output width is more than the available width then we will use multiple lines.
-      let outputSegment1 = ``;
-      let outputSegment2 = ``;
-      let outputSegment3 = ``;
-
-      if (stripAnsi(outputString).length >= process.stdout.columns) {
-        outputSegment1 = `${indexString} ${pathString}${referenceString}\n`;
-        outputSegment2 = `${indexSpacer} ${runScriptString} ${timeString}\n`;
-
-        if (stripAnsi(outputSegment1).length >= process.stdout.columns) {
-          outputSegment1 = sliceAnsi(
-            `${indexString} ${pathString}\n`,
-            0,
-            process.stdout.columns,
-          );
-          outputSegment2 = sliceAnsi(
-            `${indexSpacer} ${referenceString}\n`,
-            0,
-            process.stdout.columns,
-          );
-          outputSegment3 = sliceAnsi(
-            `${indexSpacer} ${runScriptString} ${timeString}\n`,
-            0,
-            process.stdout.columns,
-          );
-        }
-        outputString = outputSegment1 + outputSegment2 + outputSegment3;
-      }
-
-      output += outputString;
+      output += Hansi.progressLine({
+        index: generateIndexString(i++),
+        name: formatUtils.pretty(
+          this.configuration,
+          thread.name,
+          FormatType.NAME,
+        ),
+        at: formatUtils.pretty(this.configuration, "@", "grey"),
+        path: pathString,
+        runScript: runScriptString,
+        time: timeString,
+        columns: process.stdout.columns,
+      });
     }
 
     for (i; i < this.concurrency + 1;) {

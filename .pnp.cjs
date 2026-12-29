@@ -939,6 +939,7 @@ const RAW_RUNTIME_STATE =
           ["replace", "npm:1.2.2"],\
           ["shx", "npm:0.4.0"],\
           ["slice-ansi", "npm:10.0.1"],\
+          ["string-width", "npm:8.3.0"],\
           ["strip-ansi", "npm:7.2.0"],\
           ["ts-node", "virtual:76b4067bcc43516ec2d5f09dbc310935d6fbae92786e6806fb84e2da9353f3990aaccce210542ce883bef2aee3ca0b394e43330bb8e686bf1141bcd867cb0ea1#npm:10.9.2"],\
           ["tslib", "npm:2.9.1"],\
