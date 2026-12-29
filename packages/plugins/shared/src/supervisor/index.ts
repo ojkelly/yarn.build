@@ -25,7 +25,7 @@ import PLimit, { LimitFunction } from "p-limit";
 import fs from "fs";
 import stripAnsi from "strip-ansi";
 import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph.js";
-import { Hansi } from "./hansi.js";
+import { Hansi, LiveRegion, SHOW_CURSOR } from "./hansi.js";
 import {
   handleRunSignals,
   terminateAllChildProcesses,
@@ -79,7 +79,6 @@ type RunReport = {
   mutex: LimitFunction;
   runStart?: number;
   totalJobs: number;
-  previousOutput: string;
   successCount: number;
   failCount: number;
   skipCount: number;
@@ -162,13 +161,18 @@ class RunSupervisor {
     mutex: PLimit(1),
     totalJobs: 0,
     skipCount: 0,
-    previousOutput: ``,
     successCount: 0,
     failCount: 0,
     ignoredCount: 0,
     workspaces: {},
     done: false,
   };
+
+  // the interactive progress display
+  progress = new LiveRegion(() => ({
+    columns: process.stdout.columns || 80,
+    rows: process.stdout.rows || 24,
+  }));
 
   header = "";
 
@@ -1031,7 +1035,8 @@ class RunSupervisor {
 
         // Print our RunReporter output
         if (!isNonInteractive) {
-          Hansi.pad(this.concurrency + 3); // ensure we have the space we need (required if we start near the bottom of the display).
+          // the progress display hides the cursor; show it again on any exit
+          process.once("exit", () => process.stdout.write(SHOW_CURSOR));
         }
 
         if (isNonInteractive) {
@@ -1124,27 +1129,18 @@ class RunSupervisor {
     }
 
     const waitTime = 90;
-    let output = "";
 
     if (isNonInteractive) {
       this.updateProgressCI(timestamp);
     } else {
-      output = this.generateProgressString(timestamp);
-
-      Hansi.cursorUp(
-        Hansi.linesRequired(
-          this.runReport.previousOutput,
-          process.stdout.columns,
-        ),
+      const frame = this.progress.render(
+        this.generateProgressString(timestamp),
       );
-      Hansi.clearScreenDown();
-    }
 
-    if (typeof output !== `undefined` && typeof output === `string`) {
-      process.stdout.write(output);
+      if (frame !== "") {
+        process.stdout.write(frame);
+      }
     }
-
-    this.runReport.previousOutput = output;
 
     delay(waitTime).then(() => {
       this.raf(this.waitUntilDone);
@@ -1255,7 +1251,8 @@ class RunSupervisor {
         path: pathString,
         runScript: runScriptString,
         time: timeString,
-        columns: process.stdout.columns,
+        // the progress display keeps rows one column short of the width
+        columns: Math.max(1, (process.stdout.columns || 80) - 1),
       });
     }
 
@@ -1323,14 +1320,7 @@ class RunSupervisor {
 
   generateFinalReport = (): string => {
     if (!isNonInteractive) {
-      // Cleanup the processing lines
-      Hansi.cursorUp(
-        Hansi.linesRequired(
-          this.runReport.previousOutput,
-          process.stdout.columns,
-        ),
-      );
-      Hansi.clearScreenDown();
+      process.stdout.write(this.progress.clear());
     }
 
     let printOutput = false;

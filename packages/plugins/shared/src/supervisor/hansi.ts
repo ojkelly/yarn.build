@@ -1,48 +1,107 @@
 /**
  * (H)elper for (A)NSI.
  */
-import stripAnsi from "strip-ansi";
 import sliceAnsi from "slice-ansi";
 import stringWidth from "string-width";
 
-const ESC = `\x1b`;
-const CSI = ESC + `[`;
+const CSI = `\x1b[`;
+// Synchronized output (DEC mode 2026): the terminal shows the frame once it
+// is complete. Terminals without support ignore these sequences.
+const SYNC_START = `${CSI}?2026h`;
+const SYNC_END = `${CSI}?2026l`;
+export const HIDE_CURSOR = `${CSI}?25l`;
+export const SHOW_CURSOR = `${CSI}?25h`;
+const ERASE_LINE_END = `${CSI}K`;
+const ERASE_DOWN = `${CSI}J`;
+
+// terminals treat a count of 0 as 1
+const cursorUp = (lines: number) => (lines > 0 ? `${CSI}${lines}A` : ``);
+
+/**
+ * A block of rows redrawn in place, such as the progress display. Each call
+ * returns the escape sequence for one frame, to be written in a single write.
+ * The cursor rests at the start of the row below the block between frames.
+ */
+export class LiveRegion {
+  private previous: string[] = [];
+  private columns = 0;
+  private cursorHidden = false;
+
+  constructor(private readonly size: () => { columns: number; rows: number }) {}
+
+  render(frame: string): string {
+    const { columns, rows } = this.size();
+    const next = this.toRows(frame, columns, rows);
+    const previous = this.previous;
+    const resized = previous.length > 0 && columns !== this.columns;
+
+    if (
+      !resized &&
+      next.length === previous.length &&
+      next.every((row, index) => row === previous[index])
+    ) {
+      return ``;
+    }
+
+    let output = this.cursorHidden ? `` : HIDE_CURSOR;
+
+    output += `${cursorUp(previous.length)}\r`;
+
+    // rows keep their old wrapping after a resize, so start again
+    if (resized) {
+      output += ERASE_DOWN;
+    }
+
+    next.forEach((row, index) => {
+      if (resized || row !== previous[index]) {
+        output += `${row}${ERASE_LINE_END}`;
+      }
+      output += `\r\n`;
+    });
+
+    if (!resized && next.length < previous.length) {
+      output += ERASE_DOWN;
+    }
+
+    this.previous = next;
+    this.columns = columns;
+    this.cursorHidden = true;
+
+    return `${SYNC_START}${output}${SYNC_END}`;
+  }
+
+  // Erase the block and show the cursor again.
+  clear(): string {
+    if (!this.cursorHidden) {
+      return ``;
+    }
+
+    const output = `${cursorUp(this.previous.length)}\r${ERASE_DOWN}${SHOW_CURSOR}`;
+
+    this.previous = [];
+    this.cursorHidden = false;
+
+    return `${SYNC_START}${output}${SYNC_END}`;
+  }
+
+  // One string per terminal row. Rows stop one column short of the width so
+  // the terminal never wraps them, and the block stops one row short of the
+  // height so the cursor can always move back to its top.
+  private toRows(frame: string, columns: number, rows: number): string[] {
+    const lines = frame.endsWith(`\n`)
+      ? frame.slice(0, -1).split(`\n`)
+      : frame.split(`\n`);
+    const width = Math.max(1, columns - 1);
+
+    return lines
+      .slice(0, Math.max(1, rows - 1))
+      .map((line) =>
+        stringWidth(line) > width ? sliceAnsi(line, 0, width) : line,
+      );
+  }
+}
 
 export class Hansi {
-  static pad(lines = 1): void {
-    for (let i = 0; i < lines; i++) {
-      process.stdout.write(`\n`);
-    }
-    Hansi.cursorUp(lines);
-  }
-
-  static cursorUp(lines = 1): void {
-    // terminals treat a count of 0 as 1
-    if (lines <= 0) {
-      return;
-    }
-    process.stdout.write(CSI + `${lines}A`);
-  }
-
-  static clearScreenDown(): void {
-    process.stdout.write(CSI + `J`);
-  }
-
-  // Terminal rows `content` occupies at `width` columns, counting
-  // double-width characters as two columns.
-  static linesRequired(content: string, width: number): number {
-    const lines = stripAnsi(content).split(`\n`);
-    // the text after the last newline is on the row the cursor is on
-    const last = lines.pop() ?? ``;
-    const rows = (line: string) =>
-      Math.max(1, Math.ceil(stringWidth(line) / width));
-
-    return (
-      lines.reduce((total, line) => total + rows(line), 0) +
-      (last === `` ? 0 : rows(last))
-    );
-  }
-
   // One running package in the progress display, split over two or three
   // lines when it does not fit in `columns`.
   static progressLine({

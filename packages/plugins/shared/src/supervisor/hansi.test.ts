@@ -1,38 +1,106 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import stripAnsi from "strip-ansi";
-import { Hansi } from "./hansi.js";
+import { Hansi, LiveRegion } from "./hansi.js";
 
 const grey = (s: string) => `\x1b[90m${s}\x1b[39m`;
 
-describe("Hansi.linesRequired", () => {
-  it.each([
-    ["", 10, 0],
-    ["abc\n", 10, 1],
-    ["ab\ncd\n", 10, 2],
-    ["x".repeat(10) + "\n", 10, 1],
-    ["x".repeat(25) + "\n", 10, 3],
-    [grey("abc") + "\n", 10, 1],
-    // six double-width characters take 12 columns
-    ["界".repeat(6) + "\n", 10, 2],
-  ])("%j at width %i takes %i lines", (content, width, lines) => {
-    expect(Hansi.linesRequired(content, width)).toBe(lines);
+const SYNC_START = "\x1b[?2026h";
+const SYNC_END = "\x1b[?2026l";
+const HIDE_CURSOR = "\x1b[?25l";
+const SHOW_CURSOR = "\x1b[?25h";
+const ERASE_LINE_END = "\x1b[K";
+const ERASE_DOWN = "\x1b[J";
+
+const region = (columns = 20, rows = 10) =>
+  new LiveRegion(() => ({ columns, rows }));
+
+describe("LiveRegion", () => {
+  it("draws the first frame in one synchronized write and hides the cursor", () => {
+    expect(region().render("a\nb\n")).toBe(
+      `${SYNC_START}${HIDE_CURSOR}\r` +
+        `a${ERASE_LINE_END}\r\n` +
+        `b${ERASE_LINE_END}\r\n` +
+        SYNC_END,
+    );
   });
-});
 
-describe("Hansi.cursorUp", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it("writes nothing when the frame has not changed", () => {
+    const live = region();
+
+    live.render("a\nb\n");
+
+    expect(live.render("a\nb\n")).toBe("");
   });
 
-  // terminals treat a count of 0 as 1
-  it("writes nothing for zero lines", () => {
-    const write = vi
-      .spyOn(process.stdout, "write")
-      .mockImplementation(() => true);
+  it("rewrites only the rows that changed", () => {
+    const live = region();
 
-    Hansi.cursorUp(0);
+    live.render("head\none\ntwo\nfoot\n");
 
-    expect(write).not.toHaveBeenCalled();
+    expect(live.render("head\nONE\ntwo\nFOOT\n")).toBe(
+      `${SYNC_START}\x1b[4A\r` +
+        `\r\n` +
+        `ONE${ERASE_LINE_END}\r\n` +
+        `\r\n` +
+        `FOOT${ERASE_LINE_END}\r\n` +
+        SYNC_END,
+    );
+  });
+
+  it("erases rows left over when the frame shrinks", () => {
+    const live = region();
+
+    live.render("a\nb\nc\n");
+
+    expect(live.render("a\n")).toBe(
+      `${SYNC_START}\x1b[3A\r\r\n${ERASE_DOWN}${SYNC_END}`,
+    );
+  });
+
+  it("redraws every row after the terminal width changes", () => {
+    let columns = 20;
+    const live = new LiveRegion(() => ({ columns, rows: 10 }));
+
+    live.render("a\nb\n");
+    columns = 30;
+
+    expect(live.render("a\nb\n")).toBe(
+      `${SYNC_START}\x1b[2A\r${ERASE_DOWN}` +
+        `a${ERASE_LINE_END}\r\n` +
+        `b${ERASE_LINE_END}\r\n` +
+        SYNC_END,
+    );
+  });
+
+  // a row as wide as the terminal would wrap, and erasing to the end of a
+  // full-width row removes its last character on xterm-style terminals
+  it("cuts rows to one less than the terminal width", () => {
+    const frame = stripAnsi(region(5).render(`${grey("abcdefgh")}\n`));
+
+    expect(frame).toBe(`\rabcd\r\n`);
+  });
+
+  it("keeps the frame one row shorter than the terminal", () => {
+    const frame = stripAnsi(region(20, 3).render("1\n2\n3\n4\n"));
+
+    expect(frame).toBe(`\r1\r\n2\r\n`);
+  });
+
+  it("clears the region and shows the cursor", () => {
+    const live = region();
+
+    live.render("a\nb\n");
+
+    expect(live.clear()).toBe(
+      `${SYNC_START}\x1b[2A\r${ERASE_DOWN}${SHOW_CURSOR}${SYNC_END}`,
+    );
+    expect(live.render("a\n")).toBe(
+      `${SYNC_START}${HIDE_CURSOR}\ra${ERASE_LINE_END}\r\n${SYNC_END}`,
+    );
+  });
+
+  it("clears nothing before the first frame", () => {
+    expect(region().clear()).toBe("");
   });
 });
 
