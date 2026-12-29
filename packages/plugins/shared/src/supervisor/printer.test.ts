@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import stripAnsi from "strip-ansi";
-import { Hansi, LiveRegion } from "./hansi.js";
+import { Hansi, LiveRegion } from "./printer.js";
 
 const grey = (s: string) => `\x1b[90m${s}\x1b[39m`;
 

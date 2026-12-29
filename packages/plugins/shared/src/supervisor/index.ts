@@ -25,7 +25,7 @@ import PLimit, { LimitFunction } from "p-limit";
 import fs from "fs";
 import stripAnsi from "strip-ansi";
 import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph.js";
-import { Hansi, LiveRegion, SHOW_CURSOR } from "./hansi.js";
+import { Hansi, LiveRegion, SHOW_CURSOR } from "./printer.js";
 import {
   handleRunSignals,
   terminateAllChildProcesses,
