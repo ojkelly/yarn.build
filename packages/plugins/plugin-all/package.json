@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@ojkelly/yarn-build-shared": "workspace:^",
-    "@tools/do": "workspace:^",
     "@yarn.build/yarn-plugin-build": "workspace:^",
     "@yarn.build/yarn-plugin-test": "workspace:^",
     "@yarnpkg/fslib": "^3.1.5",
@@ -42,6 +41,7 @@
     "strip-ansi": "^7.2.0"
   },
   "devDependencies": {
+    "@tools/do": "workspace:^",
     "@types/is-ci": "^3.0.4",
     "@types/node": "^22.0.0",
     "@yarnpkg/builder": "^4.2.3",

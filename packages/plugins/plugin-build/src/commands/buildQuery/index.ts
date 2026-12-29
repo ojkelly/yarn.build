@@ -1,4 +1,4 @@
-import { BaseCommand } from "@yarnpkg/cli";
+import { BaseCommand, WorkspaceRequiredError } from "@yarnpkg/cli";
 import { formatUtils } from "@yarnpkg/core";
 import { Configuration, Project } from "@yarnpkg/core";
 import { Command, Usage } from "clipanion";
@@ -14,12 +14,11 @@ export default class BuildQuery extends BaseCommand {
 
   static usage: Usage = Command.Usage({
     category: `Build commands`,
-    description: `prints out dependency graph for current package`,
+    description: `prints the dependency graph for the current package`,
     details: `
-          In a monorepo with internal packages that depend on others, this command
-          will traverse the dependency graph and efficiently ensure, the packages
-          are built in the right order.
-
+          Prints the workspaces the current package depends on, and theirs in
+          turn, through the same dependencies and devDependencies that
+          \`yarn build\` follows. Circular dependencies are marked.
         `,
   });
 
@@ -34,8 +33,7 @@ export default class BuildQuery extends BaseCommand {
     );
 
     if (!workspace) {
-      // Workspace not found
-      return 0;
+      throw new WorkspaceRequiredError(project.cwd, this.context.cwd);
     }
     const format: DisplayFormatType = (string: string, color: string) => {
       return formatUtils.pretty(configuration, string, color);
