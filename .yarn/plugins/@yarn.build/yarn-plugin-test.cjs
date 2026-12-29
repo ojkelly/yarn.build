@@ -17336,7 +17336,7 @@ ${exception.mark.snippet}`;
     return output.finish();
   }
 
-  // ../shared/src/supervisor/hansi.ts
+  // ../shared/src/supervisor/printer.ts
   var CSI = `\x1B[`;
   var SYNC_START = `${CSI}?2026h`;
   var SYNC_END = `${CSI}?2026l`;
