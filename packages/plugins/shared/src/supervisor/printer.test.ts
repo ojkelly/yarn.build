@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import stripAnsi from "strip-ansi";
-import { Hansi, LiveRegion } from "./printer.js";
+import { Printer, LiveRegion } from "./printer.js";
 
 const grey = (s: string) => `\x1b[90m${s}\x1b[39m`;
 
@@ -104,7 +104,7 @@ describe("LiveRegion", () => {
   });
 });
 
-describe("Hansi.progressLine", () => {
+describe("Printer.progressLine", () => {
   const parts = {
     index: grey("[1]"),
     name: "@scope/app",
@@ -115,20 +115,20 @@ describe("Hansi.progressLine", () => {
   };
 
   it("keeps a line that fits on one line", () => {
-    expect(stripAnsi(Hansi.progressLine({ ...parts, columns: 80 }))).toBe(
+    expect(stripAnsi(Printer.progressLine({ ...parts, columns: 80 }))).toBe(
       "[1] @scope/app@packages/app (build) 2s\n",
     );
   });
 
   it("splits over two lines, aligned under the name", () => {
     expect(
-      stripAnsi(Hansi.progressLine({ ...parts, columns: 30 })).split("\n"),
+      stripAnsi(Printer.progressLine({ ...parts, columns: 30 })).split("\n"),
     ).toEqual(["[1] @scope/app@packages/app", "    (build) 2s", ""]);
   });
 
   it("splits over three lines, each ending in a newline and within the width", () => {
     const lines = stripAnsi(
-      Hansi.progressLine({
+      Printer.progressLine({
         ...parts,
         path: "packages/a/very/long/path/to/app",
         columns: 20,

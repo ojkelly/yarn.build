@@ -25,7 +25,7 @@ import PLimit, { LimitFunction } from "p-limit";
 import fs from "fs";
 import stripAnsi from "strip-ansi";
 import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph.js";
-import { Hansi, LiveRegion, SHOW_CURSOR } from "./printer.js";
+import { Printer, LiveRegion, SHOW_CURSOR } from "./printer.js";
 import {
   handleRunSignals,
   terminateAllChildProcesses,
@@ -1240,7 +1240,7 @@ class RunSupervisor {
             FormatType.RANGE,
           )
         : "";
-      output += Hansi.progressLine({
+      output += Printer.progressLine({
         index: generateIndexString(i++),
         name: formatUtils.pretty(
           this.configuration,

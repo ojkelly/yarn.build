@@ -1,6 +1,3 @@
-/**
- * (H)elper for (A)NSI.
- */
 import sliceAnsi from "slice-ansi";
 import stringWidth from "string-width";
 
@@ -101,7 +98,7 @@ export class LiveRegion {
   }
 }
 
-export class Hansi {
+export class Printer {
   // One running package in the progress display, split over two or three
   // lines when it does not fit in `columns`.
   static progressLine({
