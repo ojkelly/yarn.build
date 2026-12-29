@@ -143,3 +143,27 @@ describe("Printer.progressLine", () => {
     ]);
   });
 });
+
+describe("Printer.planningStatus", () => {
+  it("states the command, the packages checked and to run, and the time", () => {
+    expect(
+      Printer.planningStatus({
+        command: "build",
+        checked: 40,
+        toRun: 12,
+        time: "2.31s",
+      }),
+    ).toBe("Planning build: 40 packages checked, 12 to run (2.31s)\n");
+  });
+
+  it("counts a single package in the singular", () => {
+    expect(
+      Printer.planningStatus({
+        command: "test",
+        checked: 1,
+        toRun: 0,
+        time: "0.10s",
+      }),
+    ).toBe("Planning test: 1 package checked, 0 to run (0.10s)\n");
+  });
+});

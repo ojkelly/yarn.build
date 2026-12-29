@@ -192,6 +192,14 @@ class RunSupervisor {
 
   private hasSetup = false;
 
+  // set by setup(); progress is reported while the run is planned
+  private planning?: {
+    started: number;
+    reported: number;
+    checked: number;
+    toRun: number;
+  };
+
   // set when SIGINT or SIGTERM arrives during a run
   private interrupted = false;
 
@@ -255,7 +263,65 @@ class RunSupervisor {
     this.runLog = await this.readRunLog();
     this.setupRunReporter();
 
+    const now = Date.now();
+
+    this.planning = { started: now, reported: now, checked: 0, toRun: 0 };
+
+    if (!isNonInteractive) {
+      // the progress display hides the cursor; show it again on any exit
+      process.once("exit", () => process.stdout.write(SHOW_CURSOR));
+    }
+
     this.hasSetup = true;
+  }
+
+  // Called once per planned workspace. Prints how far planning has got, at
+  // most every 100ms on a terminal and every 5s otherwise.
+  private reportPlanning(rerun: boolean): void {
+    const planning = this.planning;
+
+    if (!planning) {
+      return;
+    }
+
+    planning.checked += 1;
+
+    if (rerun) {
+      planning.toRun += 1;
+    }
+
+    const now = Date.now();
+
+    if (now - planning.reported < (isNonInteractive ? 5000 : 100)) {
+      return;
+    }
+
+    planning.reported = now;
+
+    const status = Printer.planningStatus({
+      command: this.runCommand,
+      checked: planning.checked,
+      toRun: planning.toRun,
+      time: formatTimestampDifference(planning.started, now),
+    });
+
+    if (isNonInteractive) {
+      process.stdout.write(status);
+
+      return;
+    }
+
+    const frame = this.progress.render(
+      status +
+        this.grey(
+          `Comparing each package's input files with .yarn/${YARN_RUN_CACHE_FILENAME}`,
+        ) +
+        "\n",
+    );
+
+    if (frame !== "") {
+      process.stdout.write(frame);
+    }
   }
 
   private getRunErrorPath() {
@@ -653,6 +719,7 @@ class RunSupervisor {
     }
 
     this.planCache[workspace.relativeCwd] = rerun;
+    this.reportPlanning(rerun);
 
     return rerun;
   };
@@ -1015,6 +1082,11 @@ class RunSupervisor {
 
         this.runReport.runStart = Date.now();
 
+        // remove the planning status
+        if (!isNonInteractive) {
+          process.stdout.write(this.progress.clear());
+        }
+
         if (isNonInteractive || this.dryRun) {
           output += `${this.formatHeader("Run Order") + "\n"}`;
           output += await this.performDryRun(ctx);
@@ -1034,12 +1106,6 @@ class RunSupervisor {
           if (this.dryRun) {
             return true;
           }
-        }
-
-        // Print our RunReporter output
-        if (!isNonInteractive) {
-          // the progress display hides the cursor; show it again on any exit
-          process.once("exit", () => process.stdout.write(SHOW_CURSOR));
         }
 
         if (isNonInteractive) {

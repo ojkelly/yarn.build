@@ -175,6 +175,26 @@ describe("RunSupervisor run planning", () => {
     expect(marked).toStrictEqual(["app#build", "util#build"]);
   });
 
+  it("reports planning progress once the report interval has passed", async () => {
+    const { project, ws } = fakeProject({ app: { deps: ["lib"] }, lib: {} });
+    const supervisor = makeSupervisor(project, { dirty: ["lib"] });
+    const write = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+
+    await supervisor.setup();
+    now.mockReturnValue(7_000);
+    await supervisor.addRunTarget(ws("app"));
+
+    expect(write.mock.calls.map(([text]) => text)).toStrictEqual([
+      "Planning build: 1 package checked, 1 to run (6.00s)\n",
+    ]);
+
+    write.mockRestore();
+    now.mockRestore();
+  });
+
   it("does not plan an excluded run target", async () => {
     const { project, ws } = fakeProject({ app: {} });
     const supervisor = makeSupervisor(project, {

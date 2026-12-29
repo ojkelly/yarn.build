@@ -99,6 +99,22 @@ export class LiveRegion {
 }
 
 export class Printer {
+  static planningStatus({
+    command,
+    checked,
+    toRun,
+    time,
+  }: {
+    command: string;
+    checked: number;
+    toRun: number;
+    time: string;
+  }): string {
+    const packages = checked === 1 ? `package` : `packages`;
+
+    return `Planning ${command}: ${checked} ${packages} checked, ${toRun} to run (${time})\n`;
+  }
+
   // One running package in the progress display, split over two or three
   // lines when it does not fit in `columns`.
   static progressLine({
