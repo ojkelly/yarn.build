@@ -43,13 +43,13 @@ const fakeProject = (packages: Record<string, FakePackage>) => {
               : [],
           ),
       },
-      getRecursiveWorkspaceDependents: () => new Set(),
       getRecursiveWorkspaceDependencies: () => new Set(),
     } as unknown as Workspace);
   }
 
   const project = {
     topLevelWorkspace: {},
+    workspaces: [...workspaces.values()],
     tryWorkspaceByDescriptor: (descriptor: Descriptor) =>
       workspaces.get(descriptors.get(descriptor)!) ?? null,
   } as unknown as Project;
@@ -154,6 +154,25 @@ describe("RunSupervisor run planning", () => {
 
     expect(Object.keys(supervisor.runGraph.nodes)).toStrictEqual(["app"]);
     expect(scheduled(supervisor)).toStrictEqual([]);
+  });
+
+  it("marks every dependent of a dirty package to run next time", async () => {
+    const { project, ws } = fakeProject({
+      app: { deps: ["util"] },
+      util: { deps: ["lib"] },
+      lib: {},
+      other: {},
+    });
+    const supervisor = makeSupervisor(project, { dirty: ["lib"] });
+
+    await supervisor.addRunTarget(ws("lib"));
+
+    const marked = [...supervisor.runLog!.entries()]
+      .filter(([, entry]) => entry.rerun)
+      .map(([key]) => key)
+      .sort();
+
+    expect(marked).toStrictEqual(["app#build", "util#build"]);
   });
 
   it("does not plan an excluded run target", async () => {

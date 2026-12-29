@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { Workspace } from "@yarnpkg/core";
 import { npath } from "@yarnpkg/fslib";
+import { WorkspaceDependents } from "./supervisor/dependents.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -99,11 +100,12 @@ export async function GetChangedWorkspaces(
   }
 
   const allDependents = new Set<Workspace>();
+  const dependents = new WorkspaceDependents(options.root.project);
 
   for (const workspace of changedWorkspaces) {
     allDependents.add(workspace);
 
-    for (const dependent of workspace.getRecursiveWorkspaceDependents()) {
+    for (const dependent of dependents.get(workspace)) {
       allDependents.add(dependent);
     }
   }

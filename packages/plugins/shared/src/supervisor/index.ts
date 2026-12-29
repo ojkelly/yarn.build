@@ -26,6 +26,7 @@ import fs from "fs";
 import stripAnsi from "strip-ansi";
 import { CyclicDependencyError, Graph, Node, RunCallback } from "./graph.js";
 import { Printer, LiveRegion, SHOW_CURSOR } from "./printer.js";
+import { WorkspaceDependents } from "./dependents.js";
 import {
   handleRunSignals,
   terminateAllChildProcesses,
@@ -167,6 +168,9 @@ class RunSupervisor {
     workspaces: {},
     done: false,
   };
+
+  // built on first use, once the project's workspaces are final
+  private dependents?: WorkspaceDependents;
 
   // the interactive progress display
   progress = new LiveRegion(() => ({
@@ -628,9 +632,9 @@ class RunSupervisor {
 
     if (rerun) {
       // mark all dependent projects for rerun for the next build
-      const dependentWorkspaces = workspace.getRecursiveWorkspaceDependents();
+      this.dependents ??= new WorkspaceDependents(this.project);
 
-      for (const dependentWorkspace of dependentWorkspaces) {
+      for (const dependentWorkspace of this.dependents.get(workspace)) {
         this.markWorkspaceForRerun(dependentWorkspace);
       }
 
@@ -640,10 +644,9 @@ class RunSupervisor {
       ).filter((w) => this.isWorkspaceMarkedForRerun(w));
 
       for (const dependencyWorkspace of dependencyWorkspaces) {
-        const dependentWorkspaces =
-          dependencyWorkspace.getRecursiveWorkspaceDependents();
-
-        for (const dependentWorkspace of dependentWorkspaces) {
+        for (const dependentWorkspace of this.dependents.get(
+          dependencyWorkspace,
+        )) {
           this.markWorkspaceForRerun(dependentWorkspace);
         }
       }

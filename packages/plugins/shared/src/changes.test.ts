@@ -59,14 +59,18 @@ const makeRepo = (projectSubdir = ".") => {
 
   const projectRoot = path.join(gitRoot, projectSubdir);
   const workspaces: Workspace[] = [];
-  const project = { cwd: npath.toPortablePath(projectRoot), workspaces };
+  const project = {
+    cwd: npath.toPortablePath(projectRoot),
+    workspaces,
+    tryWorkspaceByDescriptor: () => null,
+  };
 
   for (const rel of [".", "packages/foo", "packages/foo-bar"]) {
     workspaces.push({
       cwd: npath.toPortablePath(path.join(projectRoot, rel)),
       relativeCwd: rel,
       project,
-      getRecursiveWorkspaceDependents: () => new Set(),
+      manifest: { getForScope: () => new Map() },
     } as unknown as Workspace);
 
     write(projectRoot, path.join(rel, "file.txt"), "1");
