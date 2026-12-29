@@ -8509,7 +8509,7 @@ var plugin = (() => {
 
   // ../plugin-build/src/commands/build/index.ts
   var import_cli = __require("@yarnpkg/cli");
-  var import_core15 = __require("@yarnpkg/core");
+  var import_core16 = __require("@yarnpkg/core");
   var import_clipanion = __require("clipanion");
   var import_path3 = __toESM(__require("path"), 1);
   var import_micromatch3 = __toESM(require_micromatch(), 1);
@@ -11167,7 +11167,7 @@ ${exception.mark.snippet}`;
   }
 
   // ../shared/src/supervisor/index.ts
-  var import_core13 = __require("@yarnpkg/core");
+  var import_core14 = __require("@yarnpkg/core");
   var import_is_ci = __toESM(require_is_ci(), 1);
   var import_os2 = __require("os");
   var import_fslib2 = __require("@yarnpkg/fslib");
@@ -17403,6 +17403,16 @@ ${exception.mark.snippet}`;
     }
   };
   var Printer = class {
+    static planningStatus({
+      command,
+      checked,
+      toRun,
+      time
+    }) {
+      const packages = checked === 1 ? `package` : `packages`;
+      return `Planning ${command}: ${checked} ${packages} checked, ${toRun} to run (${time})
+`;
+    }
     // One running package in the progress display, split over two or three
     // lines when it does not fit in `columns`.
     static progressLine({
@@ -17430,6 +17440,47 @@ ${exception.mark.snippet}`;
 ${scriptAndTime}`;
       }
       return fit(`${index} ${path7}`) + fit(`${spacer} ${name}`) + scriptAndTime;
+    }
+  };
+
+  // ../shared/src/supervisor/dependents.ts
+  var import_core13 = __require("@yarnpkg/core");
+  var WorkspaceDependents = class {
+    direct = /* @__PURE__ */ new Map();
+    recursive = /* @__PURE__ */ new Map();
+    constructor(project) {
+      for (const workspace of project.workspaces) {
+        for (const dependencyType of import_core13.Manifest.hardDependencies) {
+          for (const descriptor of workspace.manifest.getForScope(dependencyType).values()) {
+            const dependency = project.tryWorkspaceByDescriptor(descriptor);
+            if (dependency === null) {
+              continue;
+            }
+            const dependents = this.direct.get(dependency) ?? /* @__PURE__ */ new Set();
+            dependents.add(workspace);
+            this.direct.set(dependency, dependents);
+          }
+        }
+      }
+    }
+    // Includes `workspace` itself only when it is part of a cycle.
+    get(workspace) {
+      const cached = this.recursive.get(workspace);
+      if (cached) {
+        return cached;
+      }
+      const found = /* @__PURE__ */ new Set();
+      const pending = [workspace];
+      for (let next = pending.pop(); next; next = pending.pop()) {
+        for (const dependent of this.direct.get(next) ?? []) {
+          if (!found.has(dependent)) {
+            found.add(dependent);
+            pending.push(dependent);
+          }
+        }
+      }
+      this.recursive.set(workspace, found);
+      return found;
     }
   };
 
@@ -18642,6 +18693,8 @@ ${scriptAndTime}`;
       workspaces: {},
       done: false
     };
+    // built on first use, once the project's workspaces are final
+    dependents;
     // the interactive progress display
     progress = new LiveRegion(() => ({
       columns: process.stdout.columns || 80,
@@ -18654,6 +18707,8 @@ ${scriptAndTime}`;
     checkIfRunIsRequiredCache = {};
     planCache = {};
     hasSetup = false;
+    // set by setup(); progress is reported while the run is planned
+    planning;
     // set when SIGINT or SIGTERM arrives during a run
     interrupted = false;
     constructor({
@@ -18697,7 +18752,47 @@ ${scriptAndTime}`;
     async setup() {
       this.runLog = await this.readRunLog();
       this.setupRunReporter();
+      const now = Date.now();
+      this.planning = { started: now, reported: now, checked: 0, toRun: 0 };
+      if (!isNonInteractive) {
+        process.once("exit", () => process.stdout.write(SHOW_CURSOR));
+      }
       this.hasSetup = true;
+    }
+    // Called once per planned workspace. Prints how far planning has got, at
+    // most every 100ms on a terminal and every 5s otherwise.
+    reportPlanning(rerun) {
+      const planning = this.planning;
+      if (!planning) {
+        return;
+      }
+      planning.checked += 1;
+      if (rerun) {
+        planning.toRun += 1;
+      }
+      const now = Date.now();
+      if (now - planning.reported < (isNonInteractive ? 5e3 : 100)) {
+        return;
+      }
+      planning.reported = now;
+      const status = Printer.planningStatus({
+        command: this.runCommand,
+        checked: planning.checked,
+        toRun: planning.toRun,
+        time: formatTimestampDifference(planning.started, now)
+      });
+      if (isNonInteractive) {
+        process.stdout.write(status);
+        return;
+      }
+      const frame = this.progress.render(
+        status + this.grey(
+          `Comparing each package's input files with .yarn/${YARN_RUN_CACHE_FILENAME}`
+        ) + "\n"
+      );
+      if (frame !== "") {
+        process.stdout.write(frame);
+      }
     }
     getRunErrorPath() {
       return import_fslib2.ppath.resolve(this.project.cwd, "yarn.build-error.log");
@@ -18923,7 +19018,7 @@ ${scriptAndTime}`;
       let rerunParent = false;
       if (this.ignoreDependencies === false) {
         try {
-          for (const dependencyType of import_core13.Manifest.hardDependencies) {
+          for (const dependencyType of import_core14.Manifest.hardDependencies) {
             for (const descriptor of workspace.manifest.getForScope(dependencyType).values()) {
               const depWorkspace = this.project.tryWorkspaceByDescriptor(descriptor);
               if (depWorkspace === null || this.excludeWorkspacePredicate(depWorkspace)) {
@@ -18989,21 +19084,23 @@ ${scriptAndTime}`;
         }
       }
       if (rerun) {
-        const dependentWorkspaces = workspace.getRecursiveWorkspaceDependents();
-        for (const dependentWorkspace of dependentWorkspaces) {
+        this.dependents ??= new WorkspaceDependents(this.project);
+        for (const dependentWorkspace of this.dependents.get(workspace)) {
           this.markWorkspaceForRerun(dependentWorkspace);
         }
         const dependencyWorkspaces = Array.from(
           workspace.getRecursiveWorkspaceDependencies()
         ).filter((w2) => this.isWorkspaceMarkedForRerun(w2));
         for (const dependencyWorkspace of dependencyWorkspaces) {
-          const dependentWorkspaces2 = dependencyWorkspace.getRecursiveWorkspaceDependents();
-          for (const dependentWorkspace of dependentWorkspaces2) {
+          for (const dependentWorkspace of this.dependents.get(
+            dependencyWorkspace
+          )) {
             this.markWorkspaceForRerun(dependentWorkspace);
           }
         }
       }
       this.planCache[workspace.relativeCwd] = rerun;
+      this.reportPlanning(rerun);
       return rerun;
     };
     markWorkspaceForRerun(workspace) {
@@ -19258,6 +19355,9 @@ ${scriptAndTime}`;
           );
         }
         this.runReport.runStart = Date.now();
+        if (!isNonInteractive) {
+          process.stdout.write(this.progress.clear());
+        }
         if (isNonInteractive || this.dryRun) {
           output += `${this.formatHeader("Run Order") + "\n"}`;
           output += await this.performDryRun(ctx2);
@@ -19273,9 +19373,6 @@ ${scriptAndTime}`;
           if (this.dryRun) {
             return true;
           }
-        }
-        if (!isNonInteractive) {
-          process.once("exit", () => process.stdout.write(SHOW_CURSOR));
         }
         if (isNonInteractive) {
           process.stdout.write(
@@ -19355,7 +19452,7 @@ ${finalLine}
         this.raf(this.waitUntilDone);
       });
     };
-    grey = (s2) => import_core13.formatUtils.pretty(this.configuration, s2, `grey`);
+    grey = (s2) => import_core14.formatUtils.pretty(this.configuration, s2, `grey`);
     formatHeader(name, depth = 0, withBrand = false) {
       const divTkn = "-";
       const div = divTkn.repeat(depth);
@@ -19372,15 +19469,15 @@ ${finalLine}
       return `${label}${greyBlock}${greyBrand}`;
     }
     generateHeaderString() {
-      return `${import_core13.formatUtils.pretty(
+      return `${import_core14.formatUtils.pretty(
         this.configuration,
         `${this.runCommand}`,
-        import_core13.FormatType.CODE
-      )} for ${import_core13.formatUtils.pretty(
+        import_core14.FormatType.CODE
+      )} for ${import_core14.formatUtils.pretty(
         this.configuration,
         this.currentRunTarget ? this.currentRunTarget : "",
-        import_core13.FormatType.SCOPE
-      )}${this.dryRun ? import_core13.formatUtils.pretty(this.configuration, ` --dry-run`, import_core13.FormatType.NAME) : ""}`;
+        import_core14.FormatType.SCOPE
+      )}${this.dryRun ? import_core14.formatUtils.pretty(this.configuration, ` --dry-run`, import_core14.FormatType.NAME) : ""}`;
     }
     updateRuntime(timestamp) {
       for (const relativePath in this.runReport.workspaces) {
@@ -19399,7 +19496,7 @@ ${finalLine}
     generateProgressString(timestamp) {
       let output = "";
       const generateIndexString = (s2) => this.grey(`[${s2}]`);
-      const idleString = import_core13.formatUtils.pretty(this.configuration, `IDLE`, `grey`);
+      const idleString = import_core14.formatUtils.pretty(this.configuration, `IDLE`, `grey`);
       output += this.formatHeader(this.generateHeaderString()) + "\n";
       this.updateRuntime(timestamp);
       let i = 1;
@@ -19408,29 +19505,29 @@ ${finalLine}
         if (!thread || !thread.start || thread.done) {
           continue;
         }
-        const pathString = import_core13.formatUtils.pretty(
+        const pathString = import_core14.formatUtils.pretty(
           this.configuration,
           relativePath,
-          import_core13.FormatType.PATH
+          import_core14.FormatType.PATH
         );
-        const runScriptString = import_core13.formatUtils.pretty(
+        const runScriptString = import_core14.formatUtils.pretty(
           this.configuration,
           `(${thread.runScript})`,
-          import_core13.FormatType.REFERENCE
+          import_core14.FormatType.REFERENCE
         );
-        const timeString = thread.start ? import_core13.formatUtils.pretty(
+        const timeString = thread.start ? import_core14.formatUtils.pretty(
           this.configuration,
           formatTimestampDifference(thread.start, timestamp),
-          import_core13.FormatType.RANGE
+          import_core14.FormatType.RANGE
         ) : "";
         output += Printer.progressLine({
           index: generateIndexString(i++),
-          name: import_core13.formatUtils.pretty(
+          name: import_core14.formatUtils.pretty(
             this.configuration,
             thread.name,
-            import_core13.FormatType.NAME
+            import_core14.FormatType.NAME
           ),
-          at: import_core13.formatUtils.pretty(this.configuration, "@", "grey"),
+          at: import_core14.formatUtils.pretty(this.configuration, "@", "grey"),
           path: pathString,
           runScript: runScriptString,
           time: timeString,
@@ -19450,17 +19547,17 @@ ${finalLine}
     generateRunCountString = (timestamp) => {
       let output = "";
       if (this.runReport.runStart) {
-        const successString = import_core13.formatUtils.pretty(
+        const successString = import_core14.formatUtils.pretty(
           this.configuration,
           `${this.runReport.successCount}`,
           "green"
         );
-        const failedString = import_core13.formatUtils.pretty(
+        const failedString = import_core14.formatUtils.pretty(
           this.configuration,
           `${this.runReport.failCount}`,
           "red"
         );
-        const totalString = import_core13.formatUtils.pretty(
+        const totalString = import_core14.formatUtils.pretty(
           this.configuration,
           `${this.runGraph.runSize}`,
           "white"
@@ -19515,10 +19612,10 @@ ${finalLine}
           }
           if (workspace.stdout.length !== 0 || workspace.stderr.length !== 0) {
             const lineHeader = this.formatHeader(
-              `Output: ${import_core13.formatUtils.pretty(
+              `Output: ${import_core14.formatUtils.pretty(
                 this.configuration,
                 relativePath,
-                import_core13.FormatType.PATH
+                import_core14.FormatType.PATH
               )}`,
               2
             );
@@ -19559,21 +19656,21 @@ The following packages returned an error.
           );
           output += `${errorHeader}`;
           packagesWithErrors.forEach((relativePath) => {
-            const lineTail = `- ${import_core13.formatUtils.pretty(
+            const lineTail = `- ${import_core14.formatUtils.pretty(
               this.configuration,
               relativePath,
-              import_core13.FormatType.PATH
+              import_core14.FormatType.PATH
             )}`;
             output += `${lineTail + "\n"}`;
           });
         }
       }
       const heading = this.formatHeader(
-        `${import_core13.formatUtils.pretty(
+        `${import_core14.formatUtils.pretty(
           this.configuration,
           `${this.runCommand} finished`,
           this.runReport.failCount === 0 ? "green" : "red"
-        )}${this.runReport.failCount !== 0 ? import_core13.formatUtils.pretty(
+        )}${this.runReport.failCount !== 0 ? import_core14.formatUtils.pretty(
           this.configuration,
           ` with ${this.runReport.failCount} errors`,
           "red"
@@ -19585,32 +19682,32 @@ The following packages returned an error.
       if (this.runReport.runStart) {
         const { successCount, failCount, skipCount } = this.runReport;
         const { total, upToDate, cancelled } = this.getSummaryCounts();
-        const successString = import_core13.formatUtils.pretty(
+        const successString = import_core14.formatUtils.pretty(
           this.configuration,
           `Success: ${successCount}`,
           "green"
         );
-        const failedString = import_core13.formatUtils.pretty(
+        const failedString = import_core14.formatUtils.pretty(
           this.configuration,
           `Fail: ${failCount}`,
           "red"
         );
-        const skippedString = import_core13.formatUtils.pretty(
+        const skippedString = import_core14.formatUtils.pretty(
           this.configuration,
           `Skipped: ${skipCount}`,
           "white"
         );
-        const excludedString = import_core13.formatUtils.pretty(
+        const excludedString = import_core14.formatUtils.pretty(
           this.configuration,
           `Excluded: ${this.excluded.size}`,
           "white"
         );
-        const upToDateString = import_core13.formatUtils.pretty(
+        const upToDateString = import_core14.formatUtils.pretty(
           this.configuration,
           `Up to date: ${upToDate}`,
           "white"
         );
-        const totalString = import_core13.formatUtils.pretty(
+        const totalString = import_core14.formatUtils.pretty(
           this.configuration,
           `Total: ${total}`,
           "white"
@@ -19622,17 +19719,17 @@ The following packages returned an error.
           Object.keys(this.runReport.workspaces).forEach((k) => {
             const w2 = this.runReport.workspaces[k];
             if (w2.fail) {
-              output += ` - ${import_core13.formatUtils.pretty(
+              output += ` - ${import_core14.formatUtils.pretty(
                 this.configuration,
                 k,
                 "grey"
-              )}${import_core13.formatUtils.pretty(this.configuration, w2.locator, "IDENT")}
+              )}${import_core14.formatUtils.pretty(this.configuration, w2.locator, "IDENT")}
 `;
             }
           });
         }
         if (cancelled > 0) {
-          output += import_core13.formatUtils.pretty(
+          output += import_core14.formatUtils.pretty(
             this.configuration,
             `Cancelled: ${cancelled}`,
             "white"
@@ -19643,11 +19740,11 @@ The following packages returned an error.
           Object.keys(this.runReport.workspaces).forEach((k) => {
             const w2 = this.runReport.workspaces[k];
             if (w2.skipped) {
-              output += ` - ${import_core13.formatUtils.pretty(
+              output += ` - ${import_core14.formatUtils.pretty(
                 this.configuration,
                 k,
                 "grey"
-              )}${import_core13.formatUtils.pretty(this.configuration, w2.locator, "IDENT")}
+              )}${import_core14.formatUtils.pretty(this.configuration, w2.locator, "IDENT")}
 `;
             }
           });
@@ -19655,11 +19752,11 @@ The following packages returned an error.
         output += excludedString + "\n";
         if (this.verbose && this.excluded.size > 0) {
           for (const w2 of this.excluded) {
-            output += ` - ${import_core13.formatUtils.pretty(
+            output += ` - ${import_core14.formatUtils.pretty(
               this.configuration,
               w2.relativeCwd,
               "grey"
-            )}${import_core13.formatUtils.pretty(
+            )}${import_core14.formatUtils.pretty(
               this.configuration,
               w2.anchoredLocator,
               "IDENT"
@@ -19967,9 +20064,10 @@ The following packages returned an error.
       }
     }
     const allDependents = /* @__PURE__ */ new Set();
+    const dependents = new WorkspaceDependents(options.root.project);
     for (const workspace of changedWorkspaces) {
       allDependents.add(workspace);
-      for (const dependent of workspace.getRecursiveWorkspaceDependents()) {
+      for (const dependent of dependents.get(workspace)) {
         allDependents.add(dependent);
       }
     }
@@ -19977,7 +20075,7 @@ The following packages returned an error.
   }
 
   // ../shared/src/supervisor/workspace.ts
-  var import_core14 = __require("@yarnpkg/core");
+  var import_core15 = __require("@yarnpkg/core");
   var getWorkspaceChildrenRecursive = (rootWorkspace, project) => {
     const workspaceList = [];
     for (const childWorkspaceCwd of rootWorkspace.workspacesCwds) {
@@ -20003,7 +20101,7 @@ The following packages returned an error.
           project
         );
         for (const workspace of workspaceList) {
-          for (const dependencyType of import_core14.Manifest.hardDependencies) {
+          for (const dependencyType of import_core15.Manifest.hardDependencies) {
             for (const descriptor of workspace.manifest.getForScope(dependencyType).values()) {
               const matchingWorkspace = project.tryWorkspaceByDescriptor(descriptor);
               if (matchingWorkspace === null) continue;
@@ -20025,11 +20123,11 @@ You have a cyclic dependency.`;
         const btmArrow = err.node.length > err.dep.length + 4 ? "\u2934" : "";
         msg += `
 
-${import_core14.formatUtils.pretty(supervisor.configuration, err.node, "white")} ${topArrow}
- \u21B3 ${import_core14.formatUtils.pretty(supervisor.configuration, err.dep, "red")} ${btmArrow}
+${import_core15.formatUtils.pretty(supervisor.configuration, err.node, "white")} ${topArrow}
+ \u21B3 ${import_core15.formatUtils.pretty(supervisor.configuration, err.dep, "red")} ${btmArrow}
 
 `;
-        msg += import_core14.formatUtils.pretty(
+        msg += import_core15.formatUtils.pretty(
           supervisor.configuration,
           `
 ---
@@ -20062,7 +20160,7 @@ that both packages can depend on.
 `,
           `grey`
         );
-        msg += import_core14.formatUtils.pretty(
+        msg += import_core15.formatUtils.pretty(
           supervisor.configuration,
           `FATAL: You have a cyclic dependency.`,
           "red"
@@ -20183,11 +20281,11 @@ that both packages can depend on.
             [Attribute.YARN_BUILD_FLAGS_SINCE_BRANCH]: this.onlyGitChangesSinceBranch,
             [Attribute.YARN_BUILD_FLAGS_ONLY_CURRENT]: this.onlyCurrent
           });
-          const configuration = await import_core15.Configuration.find(
+          const configuration = await import_core16.Configuration.find(
             this.context.cwd,
             this.context.plugins
           );
-          const { project, workspace: cwdWorkspace } = await import_core15.Project.find(
+          const { project, workspace: cwdWorkspace } = await import_core16.Project.find(
             configuration,
             this.context.cwd
           );
@@ -20218,7 +20316,7 @@ that both packages can depend on.
           }
           if (this.excludeCurrent) {
             this.exclude.push(
-              import_core15.structUtils.stringifyIdent(cwdWorkspace.anchoredLocator)
+              import_core16.structUtils.stringifyIdent(cwdWorkspace.anchoredLocator)
             );
           }
           if (!isRoot && this.onlyCurrent) {
@@ -20230,7 +20328,7 @@ that both packages can depend on.
             }
             return this.exclude?.some(
               (t2) => import_micromatch3.default.isMatch(
-                import_core15.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
+                import_core16.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
                 t2
               ) || import_micromatch3.default.isMatch(
                 targetWorkspace.cwd,
@@ -20244,7 +20342,7 @@ that both packages can depend on.
             }
             return this.buildTargets.some((t2) => {
               return import_micromatch3.default.isMatch(
-                import_core15.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
+                import_core16.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
                 t2
               ) || // match on path
               import_micromatch3.default.isMatch(
@@ -20272,7 +20370,7 @@ that both packages can depend on.
             [Attribute.YARN_BUILD_CONFIG_MAX_CONCURRENCY]: maxConcurrency,
             [Attribute.YARN_BUILD_FLAGS_IGNORE_DEPENDENCIES]: this.ignoreDependencies
           });
-          const report = await import_core15.StreamReport.start(
+          const report = await import_core16.StreamReport.start(
             {
               configuration,
               json: this.json,
@@ -20282,7 +20380,7 @@ that both packages can depend on.
             async (report2) => {
               const command = async (ctx2, command2, cwd, buildReporter, prefix) => {
                 const span = trace.getSpan(ctx2);
-                const stdout = new import_core15.miscUtils.BufferStream();
+                const stdout = new import_core16.miscUtils.BufferStream();
                 stdout.on(
                   "data",
                   (chunk) => buildReporter?.emit(
@@ -20291,7 +20389,7 @@ that both packages can depend on.
                     chunk && chunk.toString()
                   )
                 );
-                const stderr = new import_core15.miscUtils.BufferStream();
+                const stderr = new import_core16.miscUtils.BufferStream();
                 stderr.on(
                   "data",
                   (chunk) => buildReporter?.emit(
@@ -20348,7 +20446,7 @@ that both packages can depend on.
               }
               const ranWithoutErrors = await supervisor.run(ctx);
               if (ranWithoutErrors === false) {
-                report2.reportError(import_core15.MessageName.BUILD_FAILED, "Build failed");
+                report2.reportError(import_core16.MessageName.BUILD_FAILED, "Build failed");
                 rootSpan.setStatus({
                   code: SpanStatusCode.ERROR,
                   message: "Build failed"
@@ -20365,8 +20463,8 @@ that both packages can depend on.
 
   // ../plugin-build/src/commands/buildQuery/index.ts
   var import_cli2 = __require("@yarnpkg/cli");
-  var import_core19 = __require("@yarnpkg/core");
   var import_core20 = __require("@yarnpkg/core");
+  var import_core21 = __require("@yarnpkg/core");
   var import_clipanion2 = __require("clipanion");
 
   // ../plugin-build/src/commands/buildQuery/utils/getName.ts
@@ -20382,13 +20480,13 @@ that both packages can depend on.
   var getWorkspaceName = (workspace) => workspace.manifest.name ? getName(workspace.manifest.name) : workspace.relativeCwd;
 
   // ../plugin-build/src/commands/buildQuery/utils/getInternalDependencies.ts
-  var import_core16 = __require("@yarnpkg/core");
+  var import_core17 = __require("@yarnpkg/core");
   var getInternalDependencies = ({
     workspace,
     project
   }) => {
     const internal = /* @__PURE__ */ new Set();
-    for (const dependencyType of import_core16.Manifest.hardDependencies) {
+    for (const dependencyType of import_core17.Manifest.hardDependencies) {
       for (const descriptor of workspace.manifest.getForScope(dependencyType).values()) {
         const dependency = project.tryWorkspaceByDescriptor(descriptor);
         if (dependency !== null) {
@@ -20400,7 +20498,7 @@ that both packages can depend on.
   };
 
   // ../plugin-build/src/commands/buildQuery/display/workspace/dependencies/displayDependency.ts
-  var import_core17 = __require("@yarnpkg/core");
+  var import_core18 = __require("@yarnpkg/core");
 
   // ../plugin-build/src/commands/buildQuery/display/paddingLeft.ts
   var DefaultCharacters = {
@@ -20429,7 +20527,7 @@ that both packages can depend on.
   };
 
   // ../plugin-build/src/commands/buildQuery/display/workspace/dependencies/displayDependency.ts
-  var COLOR2 = import_core17.FormatType.NAME;
+  var COLOR2 = import_core18.FormatType.NAME;
   var ERROR_COLOR = "red";
   var displayDependency = ({
     format,
@@ -20477,8 +20575,8 @@ that both packages can depend on.
   };
 
   // ../plugin-build/src/commands/buildQuery/display/workspace/displayName.ts
-  var import_core18 = __require("@yarnpkg/core");
-  var COLOR3 = import_core18.FormatType.NAME;
+  var import_core19 = __require("@yarnpkg/core");
+  var COLOR3 = import_core19.FormatType.NAME;
   var displayName = ({
     format,
     workspace,
@@ -20529,11 +20627,11 @@ that both packages can depend on.
         `
     });
     async execute() {
-      const configuration = await import_core20.Configuration.find(
+      const configuration = await import_core21.Configuration.find(
         this.context.cwd,
         this.context.plugins
       );
-      const { project, workspace } = await import_core20.Project.find(
+      const { project, workspace } = await import_core21.Project.find(
         configuration,
         this.context.cwd
       );
@@ -20541,7 +20639,7 @@ that both packages can depend on.
         throw new import_cli2.WorkspaceRequiredError(project.cwd, this.context.cwd);
       }
       const format = (string, color) => {
-        return import_core19.formatUtils.pretty(configuration, string, color);
+        return import_core20.formatUtils.pretty(configuration, string, color);
       };
       paddingTop({ padding: 1 });
       welcome({ workspace, format });
