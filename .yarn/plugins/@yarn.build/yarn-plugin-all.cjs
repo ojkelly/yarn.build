@@ -16227,12 +16227,17 @@ ${exception.mark.snippet}`;
       return await this.tracer.startSpan(
         { name: "run commands", ctx },
         async ({ ctx: ctx2 }) => {
-          const queue = /* @__PURE__ */ new Set();
+          const resolved = /* @__PURE__ */ new Set();
           const progress = /* @__PURE__ */ new Set();
           const runLog = {};
           for (const n of nodes) {
-            this.resolveQueue(n, queue, runLog);
+            this.resolveQueue(n, resolved, runLog);
           }
+          const queue = new Set(
+            [...resolved].sort(
+              (a2, b) => a2.node.id < b.node.id ? -1 : a2.node.id > b.node.id ? 1 : 0
+            )
+          );
           if (dryRun) {
             await this.dryRunLoop(queue, runLog, progress, 0);
             return runLog;
