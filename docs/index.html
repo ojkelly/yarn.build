@@ -40,7 +40,7 @@
       <p>
         <a href="#build" style="font-family: var(--font-family-alt)">BUILD</a>
         and
-        <a href="#bundle" style="font-family: var(--font-family-alt)">BUNDLE</a>
+        <a href="#test" style="font-family: var(--font-family-alt)">TEST</a>
         your local workspaces.<br />
         It's like Bazel, Buck and Pants <em>but for Yarn</em>.
       </p>
@@ -92,12 +92,6 @@
             class="code-subtle"
             onclick="this.setSelectionRange(0, this.value.length)"
             value="yarn plugin import https://yarn.build/latest/test"
-          />
-          <input
-            readonly
-            class="code-subtle"
-            onclick="this.setSelectionRange(0, this.value.length)"
-            value="yarn plugin import https://yarn.build/latest/bundle"
           />
 
           <hr />
@@ -205,24 +199,6 @@
           changes, that are also dependencies.
         </aside>
 
-        <aside>
-          <h3>Built in Bundler</h3>
-          <a href="https://yarn.build"
-            ><span style="font-family: var(--font-family); font-weight: 100"
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            ></a
-          >
-          also includes a powerful bundle command that can create zips ready for
-          <em>AWS Lambda</em>, <em>Kubernetes</em>, <em>Docker</em> or really
-          anywhere you can run node.
-        </aside>
         <aside>
           <h3>Yarn Plugin</h3>
           <p>
@@ -364,42 +340,6 @@
           loop
           idle-time-limit="1"
         ></asciinema-player>
-      </article>
-      <hr />
-      <article id="bundle">
-        <h2>Bundle</h2>
-        <p>
-          Create a zip file of your package, bundled up ready to be deployed.
-        </p>
-        <p>
-          Run <code>yarn bundle</code> in the directory of the package you want
-          to bundle
-        </p>
-
-        <asciinema-player
-          src="/bundle.cast"
-          cols="99"
-          rows="16"
-          autoplay
-          preload
-          loop
-          idle-time-limit="1"
-        ></asciinema-player>
-        <p>
-          Everything not required (as described in
-          <code>package.json#dependencies</code>) is removed, and bundled node
-          modules are trimmed to just what's required.
-        </p>
-        <p>
-          A new file is added to the root directory <code>entrypoint.js</code>.
-          Running this file will automatically link up Yarn PnP and point to
-          your main file in the package that was bundled.
-        </p>
-        <p>
-          This has been specifically designed to allow easy bundling of packages
-          for AWS Lambda, but works equally well with Kubernetes and Docker and
-          other deployment systems where you can run node.
-        </p>
       </article>
       <hr />
       <article id="test">
