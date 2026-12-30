@@ -231,6 +231,52 @@ describe("Simple dependency graph", () => {
     }
   });
 
+  // "services/db" is a dependency, so it is queued before the others
+  const pathOrderGraph = (started: string[] = []) => {
+    const graph = new Graph();
+    const add = (id: string) =>
+      graph.addNode(id).addRunCallback(async () => {
+        started.push(id);
+
+        return true;
+      });
+    const app = add("apps/web");
+    const db = add("services/db");
+
+    app.addDependency(db);
+
+    return { graph, entrypoints: [app, add("infra/b"), add("infra/a"), db] };
+  };
+
+  it("lists the packages of each dry-run level in path order", async () => {
+    const { graph, entrypoints } = pathOrderGraph();
+    const levels: string[][] = [];
+
+    graph.dryRunCallback = (node, level) => {
+      (levels[level] ??= []).push(node.id);
+    };
+    await graph.run(context.active(), entrypoints, true);
+
+    expect(levels).toStrictEqual([
+      ["infra/a", "infra/b", "services/db"],
+      ["apps/web"],
+    ]);
+  });
+
+  it("starts the packages that are ready at once in path order", async () => {
+    const started: string[] = [];
+    const { graph, entrypoints } = pathOrderGraph(started);
+
+    await graph.run(context.active(), entrypoints);
+
+    expect(started).toStrictEqual([
+      "infra/a",
+      "infra/b",
+      "services/db",
+      "apps/web",
+    ]);
+  });
+
   it("does not hang when a failing dependency cancels its dependents", async () => {
     const graph = new Graph();
 

@@ -93,15 +93,23 @@ class Graph {
     return await this.tracer.startSpan(
       { name: "run commands", ctx },
       async ({ ctx }) => {
-        const queue: Set<RunQueueItem> = new Set<RunQueueItem>();
+        const resolved: Set<RunQueueItem> = new Set<RunQueueItem>();
         const progress: Set<Node> = new Set<Node>();
 
         const runLog: RunLog = {};
 
         for (const n of nodes) {
           // resolve the graph to allocate nodes to threads
-          this.resolveQueue(n, queue, runLog);
+          this.resolveQueue(n, resolved, runLog);
         }
+
+        // packages that can start at the same time start in path order,
+        // sorted as Yarn sorts workspace paths
+        const queue = new Set(
+          [...resolved].sort((a, b) =>
+            a.node.id < b.node.id ? -1 : a.node.id > b.node.id ? 1 : 0,
+          ),
+        );
 
         if (dryRun) {
           await this.dryRunLoop(queue, runLog, progress, 0);
