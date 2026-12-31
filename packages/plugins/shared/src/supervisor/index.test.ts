@@ -211,4 +211,38 @@ describe("RunSupervisor", () => {
     // command turns a false result into a non-zero exit code.
     expect(supervisor.runReport.failCount).toBe(2);
   });
+
+  it("starts no queued package after an interrupt when continuing on error", async () => {
+    // a is running when the signal arrives, then exits. b, which waits on
+    // a, must be skipped without starting its script.
+    const { supervisor, graph, nodes } = setupRun(
+      ["a", "b"],
+      vi.fn(async (_ctx, _command, cwd: PortablePath) => {
+        if (cwd === "a") {
+          (supervisor as unknown as { interrupted: boolean }).interrupted =
+            true;
+        }
+
+        return 0;
+      }),
+      true,
+    );
+
+    nodes.b.addDependency(nodes.a);
+
+    const runLog = await Promise.race([
+      graph.run(context.active(), [nodes.b]),
+      delay(2000).then(() => "timeout" as const),
+    ]);
+
+    expect(runLog).toMatchObject({
+      a: { done: true, success: true },
+      b: { done: true, success: false },
+    });
+    expect(
+      (supervisor.cli as ReturnType<typeof vi.fn>).mock.calls.map(
+        ([, , cwd]) => cwd,
+      ),
+    ).toStrictEqual(["a"]);
+  });
 });
