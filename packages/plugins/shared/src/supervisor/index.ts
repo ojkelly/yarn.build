@@ -16,6 +16,7 @@ import { cpus } from "os";
 import { Filename, PortablePath, npath, ppath, xfs } from "@yarnpkg/fslib";
 import {
   getWorkspaceConfiguration,
+  PLUGIN_VERSION,
   YarnBuildConfiguration,
 } from "../config.js";
 import { globby } from "globby";
@@ -112,7 +113,7 @@ type RunCommandCli = (
 ) => Promise<number>;
 
 class RunSupervisor {
-  tracer: Tracer = Tracer.getInstance("yarn.build");
+  tracer: Tracer = Tracer.getInstance("yarn.build", PLUGIN_VERSION);
 
   project: Project;
 

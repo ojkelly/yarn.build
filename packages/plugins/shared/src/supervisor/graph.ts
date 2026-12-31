@@ -1,7 +1,8 @@
 import { Tracer, Context } from "../tracing/index.js";
+import { PLUGIN_VERSION } from "../config.js";
 
 class Graph {
-  tracer: Tracer = Tracer.getInstance("yarn.build");
+  tracer: Tracer = Tracer.getInstance("yarn.build", PLUGIN_VERSION);
 
   nodes: NodeGraph = {};
 

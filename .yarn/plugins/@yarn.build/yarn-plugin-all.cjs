@@ -16167,7 +16167,7 @@ ${exception.mark.snippet}`;
 
   // ../shared/src/supervisor/graph.ts
   var Graph = class _Graph {
-    tracer = Tracer2.getInstance("yarn.build");
+    tracer = Tracer2.getInstance("yarn.build", PLUGIN_VERSION);
     nodes = {};
     size = 0;
     runSize = 0;
@@ -18665,7 +18665,7 @@ ${scriptAndTime}`;
   var DIVIDER_LENGTH = 80;
   var DIVIDER = "-".repeat(DIVIDER_LENGTH);
   var RunSupervisor = class {
-    tracer = Tracer2.getInstance("yarn.build");
+    tracer = Tracer2.getInstance("yarn.build", PLUGIN_VERSION);
     project;
     configuration;
     pluginConfiguration;
