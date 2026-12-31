@@ -109,6 +109,21 @@ describe("GetChangedWorkspaces", () => {
     ]);
   });
 
+  it("--changes includes new files git does not track yet, except ignored ones", async () => {
+    const { gitRoot, projectRoot, root } = makeRepo("project");
+
+    write(gitRoot, ".gitignore", "ignored.txt\n");
+    write(projectRoot, "packages/foo-bar/file.txt", "2");
+    commitAll(gitRoot, "change foo-bar");
+    write(projectRoot, "packages/foo/new.txt", "1");
+    write(projectRoot, "ignored.txt", "1");
+
+    expect(names(await GetChangedWorkspaces({ root }))).toStrictEqual([
+      "packages/foo",
+      "packages/foo-bar",
+    ]);
+  });
+
   it("selects the root workspace only for files outside other workspaces", async () => {
     const { gitRoot, projectRoot, root } = makeRepo();
 

@@ -12,7 +12,7 @@ interface Options {
   root: Workspace;
   // Compare this commit with HEAD (committed changes only). When neither
   // commit nor sinceBranch is given, compare with HEAD~1 (the last commit
-  // plus uncommitted changes).
+  // plus uncommitted changes, new files included).
   commit?: string;
   sinceBranch?: string;
 }
@@ -69,7 +69,18 @@ export async function GetChangedWorkspaces(
     }
   }
 
-  const stdout = await git(projectCwd, getArgs(options));
+  let stdout = await git(projectCwd, getArgs(options));
+
+  // uncommitted changes include new files that git does not track yet
+  if (!options.commit && !options.sinceBranch) {
+    stdout += await git(projectCwd, [
+      "ls-files",
+      "--others",
+      "--exclude-standard",
+      "--full-name",
+    ]);
+  }
+
   const files = stdout
     .split("\n")
     .filter((file) => file.length > 0)
