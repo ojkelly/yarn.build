@@ -17408,6 +17408,26 @@ ${exception.mark.snippet}`;
     }
   };
   var Printer = class {
+    // The progress display: the header, the worker slots and the footer, each
+    // a string of newline-terminated lines. Slots are dropped from the end so
+    // the header and footer fit in a frame one row short of `rows`, as
+    // LiveRegion requires.
+    static progressFrame({
+      header,
+      slots,
+      footer,
+      rows
+    }) {
+      const lines = (text) => text === `` ? [] : text.replace(/\n$/, ``).split(`
+`);
+      const available = Math.max(
+        0,
+        rows - 1 - lines(header).length - lines(footer).length
+      );
+      const kept = lines(slots).slice(0, available);
+      return `${header}${kept.map((line) => `${line}
+`).join(``)}${footer}`;
+    }
     static planningStatus({
       command,
       checked,
@@ -17433,13 +17453,32 @@ ${exception.mark.snippet}`;
       const fit = (text) => `${sliceAnsi(text, 0, columns)}
 `;
       const spacer = ` `.repeat(stringWidth(index));
+      const wrap = (text) => {
+        const width = Math.max(1, columns - spacer.length - 1);
+        const total = stringWidth(text);
+        let output = ``;
+        for (let start = 0; start < total; ) {
+          let row = sliceAnsi(text, start, start + width);
+          if (stringWidth(row) === 0) {
+            row = sliceAnsi(text, start, start + 2);
+          }
+          const rowWidth = stringWidth(row);
+          if (rowWidth === 0) {
+            break;
+          }
+          output += `${spacer} ${row}
+`;
+          start += rowWidth;
+        }
+        return output;
+      };
       const line = `${index} ${name}${at}${path7} ${runScript} ${time}`;
       if (fits(line)) {
         return `${line}
 `;
       }
       const nameAtPath = `${index} ${name}${at}${path7}`;
-      const scriptAndTime = fit(`${spacer} ${runScript} ${time}`);
+      const scriptAndTime = wrap(`${runScript} ${time}`);
       if (fits(nameAtPath)) {
         return `${nameAtPath}
 ${scriptAndTime}`;
@@ -19502,7 +19541,7 @@ ${finalLine}
       let output = "";
       const generateIndexString = (s2) => this.grey(`[${s2}]`);
       const idleString = import_core14.formatUtils.pretty(this.configuration, `IDLE`, `grey`);
-      output += this.formatHeader(this.generateHeaderString()) + "\n";
+      const header = this.formatHeader(this.generateHeaderString()) + "\n";
       this.updateRuntime(timestamp);
       let i = 1;
       for (const relativePath in this.runReport.workspaces) {
@@ -19544,10 +19583,12 @@ ${finalLine}
         output += `${generateIndexString(i++)} ${idleString}
 `;
       }
-      if (this.runReport.runStart) {
-        output += this.generateRunCountString(timestamp);
-      }
-      return output;
+      return Printer.progressFrame({
+        header,
+        slots: output,
+        footer: this.runReport.runStart ? this.generateRunCountString(timestamp) : "",
+        rows: process.stdout.rows || 24
+      });
     }
     generateRunCountString = (timestamp) => {
       let output = "";
@@ -19868,11 +19909,11 @@ The following packages returned an error.
                         command: this.runCommand
                       }
                     );
-                    span.addEvent("runReport failcount is not 0, exiting early");
-                    if (this.continueOnError === false) {
-                      cancelDependentJobs();
-                      return false;
-                    }
+                    span.addEvent(
+                      this.interrupted ? "interrupted, exiting early" : "runReport failcount is not 0, exiting early"
+                    );
+                    cancelDependentJobs();
+                    return false;
                   }
                   const exitCode = await this.cli(
                     ctx2,
@@ -20048,7 +20089,15 @@ The following packages returned an error.
         );
       }
     }
-    const stdout = await git(projectCwd, getArgs(options));
+    let stdout = await git(projectCwd, getArgs(options));
+    if (!options.commit && !options.sinceBranch) {
+      stdout += await git(projectCwd, [
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "--full-name"
+      ]);
+    }
     const files = stdout.split("\n").filter((file) => file.length > 0).map((file) => import_path2.default.join(gitRoot, file));
     const workspaces = options.root.project.workspaces.map((workspace) => ({
       workspace,
@@ -20185,16 +20234,16 @@ that both packages can depend on.
   // ../plugin-build/src/commands/build/index.ts
   init_dist();
   var resolveContinueOnError = (flag, bail) => flag ?? !bail;
-  var resolveMaxConcurrency = (value, fallback) => {
-    if (value === void 0) {
-      return fallback;
-    }
-    if (!/^[1-9][0-9]*$/.test(value)) {
+  var resolveMaxConcurrency = (value, fallback, singleWorkspace = false) => {
+    if (value !== void 0 && !/^[1-9][0-9]*$/.test(value)) {
       throw new import_clipanion.UsageError(
         `--max-concurrency must be a positive integer, got "${value}"`
       );
     }
-    return Number(value);
+    if (singleWorkspace) {
+      return 1;
+    }
+    return value === void 0 ? fallback : Number(value);
   };
   var Build = class extends import_cli.BaseCommand {
     static paths = [[`build`]];
@@ -20324,9 +20373,6 @@ that both packages can depend on.
               import_core16.structUtils.stringifyIdent(cwdWorkspace.anchoredLocator)
             );
           }
-          if (!isRoot && this.onlyCurrent) {
-            this.maxConcurrency = "1";
-          }
           const excludeWorkspacePredicate = (targetWorkspace) => {
             if (!isRoot && this.onlyCurrent) {
               return targetWorkspace !== cwdWorkspace;
@@ -20364,7 +20410,8 @@ that both packages can depend on.
           );
           const maxConcurrency = resolveMaxConcurrency(
             this.maxConcurrency,
-            (0, import_os3.cpus)().length
+            (0, import_os3.cpus)().length,
+            !isRoot && this.onlyCurrent
           );
           rootSpan.setAttributes({
             [Attribute.YARN_BUILD_CONFIG_FOLDERS_INPUT]: pluginConfiguration.folders.input,
