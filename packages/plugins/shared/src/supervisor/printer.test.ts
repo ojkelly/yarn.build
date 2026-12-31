@@ -142,6 +142,47 @@ describe("Printer.progressLine", () => {
       "",
     ]);
   });
+
+  it("wraps a long script and the time over as many lines as they need", () => {
+    const lines = stripAnsi(
+      Printer.progressLine({
+        ...parts,
+        runScript: "(tsc --build --force)",
+        columns: 30,
+      }),
+    ).split("\n");
+
+    expect(lines).toEqual([
+      "[1] @scope/app@packages/app",
+      "    (tsc --build --force) 2s",
+      "",
+    ]);
+
+    expect(
+      stripAnsi(
+        Printer.progressLine({
+          ...parts,
+          runScript: "(tsc --build --force)",
+          columns: 16,
+        }),
+      ).split("\n"),
+    ).toEqual([
+      "[1] packages/app",
+      "    @scope/app",
+      "    (tsc --build",
+      "     --force) 2s",
+      "",
+    ]);
+  });
+
+  it("moves a double-width character that would straddle the edge to the next line", () => {
+    // ド would take columns 10 and 11 of a 10-column line
+    expect(
+      stripAnsi(
+        Printer.progressLine({ ...parts, runScript: "(ビルド)", columns: 10 }),
+      ).split("\n"),
+    ).toEqual(["[1] packag", "    @scope", "    (ビル", "    ド) 2s", ""]);
+  });
 });
 
 describe("Printer.planningStatus", () => {

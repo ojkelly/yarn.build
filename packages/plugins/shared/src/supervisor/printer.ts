@@ -139,6 +139,36 @@ export class Printer {
     // continuation lines start in the same column as the text after the index
     const spacer = ` `.repeat(stringWidth(index));
 
+    // Split text over as many continuation lines as it needs. Each slice
+    // starts where the previous one ended in display columns, so a
+    // double-width character that would straddle the edge starts the next
+    // line.
+    const wrap = (text: string) => {
+      const width = Math.max(1, columns - spacer.length - 1);
+      const total = stringWidth(text);
+      let output = ``;
+
+      for (let start = 0; start < total; ) {
+        let row = sliceAnsi(text, start, start + width);
+
+        // a double-width character wider than the whole line
+        if (stringWidth(row) === 0) {
+          row = sliceAnsi(text, start, start + 2);
+        }
+
+        const rowWidth = stringWidth(row);
+
+        if (rowWidth === 0) {
+          break;
+        }
+
+        output += `${spacer} ${row}\n`;
+        start += rowWidth;
+      }
+
+      return output;
+    };
+
     const line = `${index} ${name}${at}${path} ${runScript} ${time}`;
 
     if (fits(line)) {
@@ -146,7 +176,7 @@ export class Printer {
     }
 
     const nameAtPath = `${index} ${name}${at}${path}`;
-    const scriptAndTime = fit(`${spacer} ${runScript} ${time}`);
+    const scriptAndTime = wrap(`${runScript} ${time}`);
 
     if (fits(nameAtPath)) {
       return `${nameAtPath}\n${scriptAndTime}`;
