@@ -44,22 +44,24 @@ export const resolveContinueOnError = (
 ): boolean => flag ?? !bail;
 
 // -m / --max-concurrency must be a positive integer; omitted uses `fallback`
-// (the number of CPUs).
+// (the number of CPUs). Building a single workspace needs one worker, but
+// the option is still validated.
 export const resolveMaxConcurrency = (
   value: string | undefined,
   fallback: number,
+  singleWorkspace = false,
 ): number => {
-  if (value === undefined) {
-    return fallback;
-  }
-
-  if (!/^[1-9][0-9]*$/.test(value)) {
+  if (value !== undefined && !/^[1-9][0-9]*$/.test(value)) {
     throw new UsageError(
       `--max-concurrency must be a positive integer, got "${value}"`,
     );
   }
 
-  return Number(value);
+  if (singleWorkspace) {
+    return 1;
+  }
+
+  return value === undefined ? fallback : Number(value);
 };
 
 export default class Build extends BaseCommand {
@@ -228,11 +230,6 @@ export default class Build extends BaseCommand {
           );
         }
 
-        if (!isRoot && this.onlyCurrent) {
-          // when building 1 workspace, we only need 1 worker
-          this.maxConcurrency = "1";
-        }
-
         const excludeWorkspacePredicate = (targetWorkspace: Workspace) => {
           // #168 limit to only the current workspace
           if (!isRoot && this.onlyCurrent) {
@@ -291,6 +288,7 @@ export default class Build extends BaseCommand {
         const maxConcurrency = resolveMaxConcurrency(
           this.maxConcurrency,
           cpus().length,
+          !isRoot && this.onlyCurrent,
         );
 
         rootSpan.setAttributes({

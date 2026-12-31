@@ -20,4 +20,10 @@ describe("resolveMaxConcurrency", () => {
       );
     },
   );
+
+  it("uses one worker for a single workspace, after validating the option", () => {
+    expect(resolveMaxConcurrency("4", 8, true)).toBe(1);
+    expect(resolveMaxConcurrency(undefined, 8, true)).toBe(1);
+    expect(() => resolveMaxConcurrency("0", 8, true)).toThrow(UsageError);
+  });
 });
