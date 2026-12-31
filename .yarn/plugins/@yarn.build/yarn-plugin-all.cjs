@@ -11073,7 +11073,6 @@ ${exception.mark.snippet}`;
 
   // ../shared/src/config.ts
   var DEFAULT_YARN_BUILD_CONFIGURATION_FILENAME = `.yarnbuildrc.yml`;
-  var DEFAULT_IGNORE_FILE = ".bundleignore";
   var PLUGIN_VERSION = "0.9.1";
   var isYarnBuildConfiguration = t.isObject({
     folders: t.isObject({
@@ -11081,9 +11080,7 @@ ${exception.mark.snippet}`;
       output: t.isNullable(t.isOneOf([t.isString(), t.isArray(t.isString())]))
     }),
     exclude: t.isArray(t.isString()),
-    bail: t.isBoolean(),
-    hideYarnBuildBadge: t.isBoolean(),
-    ignoreFile: t.isString()
+    bail: t.isBoolean()
   });
   var isPartialYarnBuildConfiguration = t.isObject({
     folders: t.isOptional(
@@ -11095,9 +11092,7 @@ ${exception.mark.snippet}`;
       })
     ),
     exclude: t.isOptional(t.isArray(t.isString())),
-    bail: t.isOptional(t.isBoolean()),
-    hideYarnBuildBadge: t.isOptional(t.isBoolean()),
-    ignoreFile: t.isOptional(t.isString())
+    bail: t.isOptional(t.isBoolean())
   });
   var isYarnBuildManifestConfiguration = t.isObject({
     input: t.isOptional(t.isOneOf([t.isString(), t.isArray(t.isString())])),
@@ -11112,9 +11107,7 @@ ${exception.mark.snippet}`;
       output: null
     },
     exclude: [],
-    bail: true,
-    hideYarnBuildBadge: false,
-    ignoreFile: DEFAULT_IGNORE_FILE
+    bail: true
   };
   async function getConfiguration(configuration) {
     const rcFilename = DEFAULT_YARN_BUILD_CONFIGURATION_FILENAME;
@@ -13573,7 +13566,6 @@ ${exception.mark.snippet}`;
     YARN_BUILD_CONFIG_FOLDERS_OUTPUT: "yarn.build.config.folders.output",
     YARN_BUILD_CONFIG_EXCLUDE: "yarn.build.config.exclude",
     YARN_BUILD_CONFIG_BAIL: "yarn.build.config.bail",
-    YARN_BUILD_CONFIG_HIDE_BADGE: "yarn.build.config.hide-badge",
     YARN_BUILD_CONFIG_MAX_CONCURRENCY: "yarn.build.config.max-concurrency",
     // yarn build
     YARN_BUILD_FLAGS_OUTPUT_JSON: "yarn.build.flags.output.json",
@@ -20245,6 +20237,9 @@ that both packages can depend on.
     }
     return value === void 0 ? fallback : Number(value);
   };
+  var matchesWorkspacePattern = (ident, cwd, projectCwd, patterns) => patterns.some(
+    (t2) => import_micromatch3.default.isMatch(ident, t2) || import_micromatch3.default.isMatch(cwd, `${projectCwd}${import_path3.default.posix.sep}${t2}`)
+  );
   var Build = class extends import_cli.BaseCommand {
     static paths = [[`build`]];
     json = import_clipanion.Option.Boolean(`--json`, false, {
@@ -20365,45 +20360,31 @@ that both packages can depend on.
               commit: this.onlyGitChangesSinceCommit
             });
           }
-          if (!Array.isArray(this.exclude)) {
-            this.exclude = [];
-          }
-          if (this.excludeCurrent) {
-            this.exclude.push(
-              import_core16.structUtils.stringifyIdent(cwdWorkspace.anchoredLocator)
-            );
-          }
+          const pluginConfiguration = await GetPluginConfiguration(configuration);
+          const excludePatterns = [
+            ...pluginConfiguration.exclude,
+            ...this.exclude ?? [],
+            ...this.excludeCurrent ? [import_core16.structUtils.stringifyIdent(cwdWorkspace.anchoredLocator)] : []
+          ];
+          const matches = (targetWorkspace, patterns) => matchesWorkspacePattern(
+            import_core16.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
+            targetWorkspace.cwd,
+            `${configuration.projectCwd}`,
+            patterns
+          );
           const excludeWorkspacePredicate = (targetWorkspace) => {
             if (!isRoot && this.onlyCurrent) {
               return targetWorkspace !== cwdWorkspace;
             }
-            return this.exclude?.some(
-              (t2) => import_micromatch3.default.isMatch(
-                import_core16.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
-                t2
-              ) || import_micromatch3.default.isMatch(
-                targetWorkspace.cwd,
-                `${configuration.projectCwd}${import_path3.default.posix.sep}${t2}`
-              )
-            ) ?? false;
+            return matches(targetWorkspace, excludePatterns);
           };
           const buildTargetPredicate = (targetWorkspace) => {
             if (!isRoot && this.onlyCurrent) {
               return targetWorkspace === cwdWorkspace;
             }
-            return this.buildTargets.some((t2) => {
-              return import_micromatch3.default.isMatch(
-                import_core16.structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
-                t2
-              ) || // match on path
-              import_micromatch3.default.isMatch(
-                targetWorkspace.cwd,
-                `${configuration.projectCwd}${import_path3.default.posix.sep}${t2}`
-              );
-            });
+            return matches(targetWorkspace, this.buildTargets);
           };
           const buildTargetCandidates = this.buildTargets.length > 0 ? rootCandidates.filter(buildTargetPredicate) : rootCandidates;
-          const pluginConfiguration = await GetPluginConfiguration(configuration);
           const continueOnError = resolveContinueOnError(
             this.continueOnError,
             pluginConfiguration.bail
@@ -20418,7 +20399,6 @@ that both packages can depend on.
             [Attribute.YARN_BUILD_CONFIG_FOLDERS_OUTPUT]: pluginConfiguration.folders.output,
             [Attribute.YARN_BUILD_CONFIG_EXCLUDE]: pluginConfiguration.exclude,
             [Attribute.YARN_BUILD_CONFIG_BAIL]: pluginConfiguration.bail,
-            [Attribute.YARN_BUILD_CONFIG_HIDE_BADGE]: pluginConfiguration.hideYarnBuildBadge,
             [Attribute.YARN_BUILD_CONFIG_MAX_CONCURRENCY]: maxConcurrency,
             [Attribute.YARN_BUILD_FLAGS_IGNORE_DEPENDENCIES]: this.ignoreDependencies
           });

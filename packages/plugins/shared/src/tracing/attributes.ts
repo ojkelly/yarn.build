@@ -15,7 +15,6 @@ export const Attribute = {
   YARN_BUILD_CONFIG_FOLDERS_OUTPUT: "yarn.build.config.folders.output",
   YARN_BUILD_CONFIG_EXCLUDE: "yarn.build.config.exclude",
   YARN_BUILD_CONFIG_BAIL: "yarn.build.config.bail",
-  YARN_BUILD_CONFIG_HIDE_BADGE: "yarn.build.config.hide-badge",
   YARN_BUILD_CONFIG_MAX_CONCURRENCY: "yarn.build.config.max-concurrency",
 
   // yarn build

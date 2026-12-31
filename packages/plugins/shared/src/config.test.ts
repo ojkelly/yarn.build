@@ -20,8 +20,6 @@ const DEFAULTS = {
   folders: { input: ".", output: null },
   exclude: [],
   bail: true,
-  hideYarnBuildBadge: false,
-  ignoreFile: ".bundleignore",
 };
 
 // Load the plugin configuration for a project whose .yarnbuildrc.yml holds
@@ -74,6 +72,26 @@ describe("GetPluginConfiguration", () => {
       folders: { input: ".", output: ["dist", "lib"] },
     });
   });
+
+  it("keeps a file containing only exclude", async () => {
+    expect(
+      await load("exclude:\n  - packages/legacy/*\n  - '@internal/*'\n"),
+    ).toStrictEqual({
+      ...DEFAULTS,
+      exclude: ["packages/legacy/*", "@internal/*"],
+    });
+  });
+
+  it.each(["hideYarnBuildBadge: true\n", "ignoreFile: .bundleignore\n"])(
+    "warns about the removed key in %j and uses the defaults",
+    async (content) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      expect(await load(`bail: false\n${content}`)).toStrictEqual(DEFAULTS);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(content.split(":")[0]);
+    },
+  );
 
   it("warns with a readable message for a wrongly typed value", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

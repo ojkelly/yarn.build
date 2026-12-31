@@ -64,6 +64,20 @@ export const resolveMaxConcurrency = (
   return value === undefined ? fallback : Number(value);
 };
 
+// A workspace matches a pattern by its package name (@scope/name) or by its
+// path relative to the project root.
+export const matchesWorkspacePattern = (
+  ident: string,
+  cwd: string,
+  projectCwd: string,
+  patterns: ReadonlyArray<string>,
+): boolean =>
+  patterns.some(
+    (t) =>
+      micromatch.isMatch(ident, t) ||
+      micromatch.isMatch(cwd, `${projectCwd}${path.posix.sep}${t}`),
+  );
+
 export default class Build extends BaseCommand {
   static paths = [[`build`]];
 
@@ -220,15 +234,26 @@ export default class Build extends BaseCommand {
           });
         }
 
-        if (!Array.isArray(this.exclude)) {
-          this.exclude = [];
-        }
+        const pluginConfiguration = await GetPluginConfiguration(configuration);
 
-        if (this.excludeCurrent) {
-          this.exclude.push(
-            structUtils.stringifyIdent(cwdWorkspace.anchoredLocator),
+        const excludePatterns = [
+          ...pluginConfiguration.exclude,
+          ...(this.exclude ?? []),
+          ...(this.excludeCurrent
+            ? [structUtils.stringifyIdent(cwdWorkspace.anchoredLocator)]
+            : []),
+        ];
+
+        const matches = (
+          targetWorkspace: Workspace,
+          patterns: ReadonlyArray<string>,
+        ) =>
+          matchesWorkspacePattern(
+            structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
+            targetWorkspace.cwd,
+            `${configuration.projectCwd}`,
+            patterns,
           );
-        }
 
         const excludeWorkspacePredicate = (targetWorkspace: Workspace) => {
           // #168 limit to only the current workspace
@@ -236,19 +261,7 @@ export default class Build extends BaseCommand {
             return targetWorkspace !== cwdWorkspace;
           }
 
-          return (
-            this.exclude?.some(
-              (t) =>
-                micromatch.isMatch(
-                  structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
-                  t,
-                ) ||
-                micromatch.isMatch(
-                  targetWorkspace.cwd,
-                  `${configuration.projectCwd}${path.posix.sep}${t}`,
-                ),
-            ) ?? false
-          );
+          return matches(targetWorkspace, excludePatterns);
         };
 
         const buildTargetPredicate = (targetWorkspace: Workspace) => {
@@ -257,28 +270,13 @@ export default class Build extends BaseCommand {
             return targetWorkspace === cwdWorkspace;
           }
 
-          return this.buildTargets.some((t) => {
-            // match on @scope/name
-            return (
-              micromatch.isMatch(
-                structUtils.stringifyIdent(targetWorkspace.anchoredLocator),
-                t,
-              ) ||
-              // match on path
-              micromatch.isMatch(
-                targetWorkspace.cwd,
-                `${configuration.projectCwd}${path.posix.sep}${t}`,
-              )
-            );
-          });
+          return matches(targetWorkspace, this.buildTargets);
         };
 
         const buildTargetCandidates: Array<Workspace> =
           this.buildTargets.length > 0
             ? rootCandidates.filter(buildTargetPredicate)
             : rootCandidates;
-
-        const pluginConfiguration = await GetPluginConfiguration(configuration);
 
         const continueOnError = resolveContinueOnError(
           this.continueOnError,
@@ -298,8 +296,6 @@ export default class Build extends BaseCommand {
             pluginConfiguration.folders.output,
           [Attribute.YARN_BUILD_CONFIG_EXCLUDE]: pluginConfiguration.exclude,
           [Attribute.YARN_BUILD_CONFIG_BAIL]: pluginConfiguration.bail,
-          [Attribute.YARN_BUILD_CONFIG_HIDE_BADGE]:
-            pluginConfiguration.hideYarnBuildBadge,
           [Attribute.YARN_BUILD_CONFIG_MAX_CONCURRENCY]: maxConcurrency,
           [Attribute.YARN_BUILD_FLAGS_IGNORE_DEPENDENCIES]:
             this.ignoreDependencies,
