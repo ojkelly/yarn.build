@@ -7,8 +7,6 @@ import { DeepPartial } from "./types/index.js";
 const DEFAULT_YARN_BUILD_CONFIGURATION_FILENAME =
   `.yarnbuildrc.yml` as Filename;
 
-const DEFAULT_IGNORE_FILE = ".bundleignore" as Filename;
-
 export const PLUGIN_VERSION = "0.9.1";
 
 const isYarnBuildConfiguration = t.isObject({
@@ -18,8 +16,6 @@ const isYarnBuildConfiguration = t.isObject({
   }),
   exclude: t.isArray(t.isString()),
   bail: t.isBoolean(),
-  hideYarnBuildBadge: t.isBoolean(),
-  ignoreFile: t.isString(),
 });
 
 // Every key in .yarnbuildrc.yml is optional; missing keys take the defaults.
@@ -34,8 +30,6 @@ const isPartialYarnBuildConfiguration = t.isObject({
   ),
   exclude: t.isOptional(t.isArray(t.isString())),
   bail: t.isOptional(t.isBoolean()),
-  hideYarnBuildBadge: t.isOptional(t.isBoolean()),
-  ignoreFile: t.isOptional(t.isString()),
 });
 
 const isYarnBuildManifestConfiguration = t.isObject({
@@ -59,8 +53,6 @@ const DEFAULT_CONFIG: YarnBuildConfiguration = {
   },
   exclude: [],
   bail: true,
-  hideYarnBuildBadge: false,
-  ignoreFile: DEFAULT_IGNORE_FILE,
 };
 
 async function getConfiguration(
@@ -150,7 +142,6 @@ export {
   YarnBuildConfiguration,
   GetPluginConfiguration,
   GetPartialPluginConfiguration,
-  DEFAULT_IGNORE_FILE,
   DEFAULT_YARN_BUILD_CONFIGURATION_FILENAME,
   isYarnBuildManifestConfiguration,
   YarnBuildManifestConfiguration,
