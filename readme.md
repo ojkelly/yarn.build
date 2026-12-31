@@ -118,7 +118,7 @@ and that workspace is being built the command may fail.
 
 ## Git / CI integration
 
-Use the flag `--changes`, to ignore the build cache, and build everything with changes in the last commit or not yet committed (`git diff HEAD~1`). It needs at least two commits.
+Use the flag `--changes`, to ignore the build cache, and build everything with changes in the last commit or not yet committed (`git diff HEAD~1`, plus new files git does not ignore). It needs at least two commits.
 
 Changed files select the workspace that contains them, and that workspace's dependants. Files outside every other workspace select the root workspace. A git error stops the command with a non-zero exit.
 
