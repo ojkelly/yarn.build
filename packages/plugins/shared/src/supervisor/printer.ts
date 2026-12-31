@@ -148,7 +148,7 @@ export class Printer {
       const total = stringWidth(text);
       let output = ``;
 
-      for (let start = 0; start < total; ) {
+      for (let start = 0; start < total;) {
         let row = sliceAnsi(text, start, start + width);
 
         // a double-width character wider than the whole line
