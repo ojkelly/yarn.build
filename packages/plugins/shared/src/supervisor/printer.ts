@@ -99,6 +99,32 @@ export class LiveRegion {
 }
 
 export class Printer {
+  // The progress display: the header, the worker slots and the footer, each
+  // a string of newline-terminated lines. Slots are dropped from the end so
+  // the header and footer fit in a frame one row short of `rows`, as
+  // LiveRegion requires.
+  static progressFrame({
+    header,
+    slots,
+    footer,
+    rows,
+  }: {
+    header: string;
+    slots: string;
+    footer: string;
+    rows: number;
+  }): string {
+    const lines = (text: string) =>
+      text === `` ? [] : text.replace(/\n$/, ``).split(`\n`);
+    const available = Math.max(
+      0,
+      rows - 1 - lines(header).length - lines(footer).length,
+    );
+    const kept = lines(slots).slice(0, available);
+
+    return `${header}${kept.map((line) => `${line}\n`).join(``)}${footer}`;
+  }
+
   static planningStatus({
     command,
     checked,

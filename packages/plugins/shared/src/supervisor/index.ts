@@ -1278,7 +1278,7 @@ class RunSupervisor {
 
     const idleString = formatUtils.pretty(this.configuration, `IDLE`, `grey`);
 
-    output += this.formatHeader(this.generateHeaderString()) + "\n";
+    const header = this.formatHeader(this.generateHeaderString()) + "\n";
 
     this.updateRuntime(timestamp);
 
@@ -1330,11 +1330,14 @@ class RunSupervisor {
       output += `${generateIndexString(i++)} ${idleString}\n`;
     }
 
-    if (this.runReport.runStart) {
-      output += this.generateRunCountString(timestamp);
-    }
-
-    return output;
+    return Printer.progressFrame({
+      header,
+      slots: output,
+      footer: this.runReport.runStart
+        ? this.generateRunCountString(timestamp)
+        : "",
+      rows: process.stdout.rows || 24,
+    });
   }
 
   generateRunCountString = (timestamp: number): string => {

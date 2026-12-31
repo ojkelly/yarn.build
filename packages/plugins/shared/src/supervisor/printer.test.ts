@@ -185,6 +185,36 @@ describe("Printer.progressLine", () => {
   });
 });
 
+describe("Printer.progressFrame", () => {
+  const slots = Array.from({ length: 32 }, (_, i) =>
+    i === 0 ? "[1] app (build) 2s\n" : `[${i + 1}] IDLE\n`,
+  ).join("");
+
+  it("drops idle slots so the run count stays in a 24-row terminal", () => {
+    const lines = Printer.progressFrame({
+      header: "header\n",
+      slots,
+      footer: "1:0/3 2s\n",
+      rows: 24,
+    }).split("\n");
+
+    expect(lines).toHaveLength(24);
+    expect(lines.slice(0, 2)).toEqual(["header", "[1] app (build) 2s"]);
+    expect(lines.slice(-3)).toEqual(["[21] IDLE", "1:0/3 2s", ""]);
+  });
+
+  it("keeps every slot when the frame fits", () => {
+    expect(
+      Printer.progressFrame({
+        header: "header\n",
+        slots: "[1] IDLE\n[2] IDLE\n",
+        footer: "",
+        rows: 24,
+      }),
+    ).toBe("header\n[1] IDLE\n[2] IDLE\n");
+  });
+});
+
 describe("Printer.planningStatus", () => {
   it("states the command, the packages checked and to run, and the time", () => {
     expect(
