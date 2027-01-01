@@ -1,0 +1,739 @@
+:root {
+  --mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  --bg: #12110e;
+  --bg-raised: #1b1a16;
+  --bg-code: #0b0a08;
+  --border: #2e2c26;
+  --text: #a8a296;
+  --heading: #ddd7ca;
+  --muted: #8a8476;
+  --accent: #f0a623;
+  --accent-soft: rgba(240, 166, 35, 0.1);
+
+  /* terminal and code colours, in the page palette */
+  --term-red: #d9705a;
+  --term-green: #9bb56a;
+  --term-yellow: var(--accent);
+  --term-blue: #8fa8c8;
+  --term-magenta: #c48fb0;
+  --term-cyan: #7fb5a8;
+  --term-dim: #6b6559;
+
+  --sidebar: 13rem;
+  /* the width of the 100-column terminal, so the docs line up with the hero */
+  --content: 47.3rem;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #faf8f3;
+  --bg-raised: #f1ede3;
+  --bg-code: #ece7db;
+  --border: #d9d2c2;
+  --text: #47433b;
+  --heading: #1d1b16;
+  --muted: #625c50;
+  --accent: #8a5100;
+  --accent-soft: rgba(138, 81, 0, 0.08);
+  --term-red: #a63d2a;
+  --term-green: #4f6b1f;
+  --term-blue: #3b5d85;
+  --term-magenta: #8a3f72;
+  --term-cyan: #2c6e62;
+  --term-dim: #8a8476;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.5rem;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.65 var(--sans);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover,
+article a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wordmark {
+  color: var(--heading);
+  font-family: var(--mono);
+  font-size: 0.93em;
+  white-space: nowrap;
+}
+
+.wordmark b {
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--heading);
+  font-family: var(--mono);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+h2 {
+  font-size: 1.35rem;
+  margin: 0 0 1rem;
+}
+
+/* Section headings drawn like the progress display's header line:
+   [ How it works ]──────────── */
+article h2 {
+  display: flex;
+  align-items: center;
+}
+
+article h2::before,
+article h2::after {
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+  font-weight: 400;
+}
+
+article h2::before {
+  content: "[";
+  margin-right: 0.5ch;
+}
+
+article h2::after {
+  content: "]";
+  flex: 1;
+  margin-left: 0.5ch;
+  padding-right: 1ch;
+  background: linear-gradient(var(--border), var(--border)) right center /
+    calc(100% - 2ch) 1px no-repeat;
+}
+
+/* Subheadings: small capitals led by a short rule, ── PER PACKAGE */
+h3 {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 2.5rem 0 0.75rem;
+}
+
+h3::before {
+  content: "──";
+  margin-right: 1ch;
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+  letter-spacing: 0;
+}
+
+h3 code {
+  font-size: 1em;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
+pre code {
+  font-size: inherit;
+}
+
+pre .tok-comment {
+  color: var(--muted);
+}
+pre .tok-cmd {
+  color: var(--accent);
+}
+pre .tok-flag {
+  color: var(--term-cyan);
+}
+pre .tok-var,
+pre .tok-lit {
+  color: var(--term-magenta);
+}
+pre .tok-key {
+  color: var(--term-blue);
+}
+pre .tok-str {
+  color: var(--term-green);
+}
+
+:not(pre) > code {
+  background: var(--accent-soft);
+  border-radius: 3px;
+  color: var(--accent);
+  padding: 0.05em 0.35em;
+  white-space: nowrap;
+}
+
+.code-block {
+  position: relative;
+}
+
+pre {
+  margin: 1rem 0;
+  padding: 0.9rem 1rem;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.icon-button {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  padding: 0.25rem 0.6rem;
+}
+
+.icon-button:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.menu-button {
+  display: none;
+}
+
+/* Hero */
+
+.hero {
+  position: relative;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 4rem 1.25rem 3rem;
+}
+
+/* at the right of the hero column, centred on the h1's line: the font size
+   and height match the h1's. The negative right margin lines the icon glyphs
+   up with the column edge despite their padding. */
+.hero-tools {
+  position: absolute;
+  top: 0;
+  right: -0.5rem;
+  height: 1.3em;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.icon-link {
+  display: inline-flex;
+  padding: 0.5rem;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-link:hover {
+  color: var(--heading);
+}
+
+.icon-link svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+:root[data-theme="light"] .icon-sun,
+:root:not([data-theme="light"]) .icon-moon {
+  display: none;
+}
+
+.hero h1 {
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  margin: 0 0 1rem;
+}
+
+/* a wide, soft shadow in the page colour lifts the hero text off the chart
+   behind it */
+.hero h1,
+.hero .lede,
+.hero .release {
+  text-shadow:
+    0 0 6px var(--bg),
+    0 0 16px var(--bg),
+    0 0 32px var(--bg);
+}
+
+.hero h1 .prompt {
+  color: var(--accent);
+}
+
+.hero .lede {
+  /* wrap to the terminal's width instead of widening the column */
+  contain: inline-size;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 1.05rem;
+}
+
+/* The hero text, install bar and terminal share the terminal's width. */
+.showcase {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.install {
+  display: flex;
+  align-items: center;
+  margin: 2rem 0 2.5rem;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+
+.install code {
+  background: none;
+  border: 0;
+  color: var(--heading);
+  flex: 1;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.install code::before {
+  content: "$ ";
+  color: var(--accent);
+}
+
+.install .copy {
+  position: static;
+  margin: 0 1rem 0 0.5rem;
+  opacity: 1;
+}
+
+.terminal {
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-code);
+}
+
+.terminal-bar {
+  padding: 0.15rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.terminal asciinema-player {
+  display: block;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+}
+
+.terminal .asciinema-player-wrapper,
+.terminal .asciinema-player {
+  display: block;
+  text-align: left;
+}
+
+.terminal .asciinema-terminal {
+  border: 0;
+}
+
+.terminal .asciinema-theme-asciinema .asciinema-terminal {
+  color: var(--text);
+  background: var(--bg-code);
+}
+
+.terminal .asciinema-theme-asciinema [class*="fg-"] {
+  font-weight: normal;
+}
+
+.terminal .asciinema-theme-asciinema .fg-1,
+.terminal .asciinema-theme-asciinema .fg-9 {
+  color: var(--term-red);
+}
+.terminal .asciinema-theme-asciinema .fg-2,
+.terminal .asciinema-theme-asciinema .fg-10 {
+  color: var(--term-green);
+}
+.terminal .asciinema-theme-asciinema .fg-3,
+.terminal .asciinema-theme-asciinema .fg-11 {
+  color: var(--term-yellow);
+}
+.terminal .asciinema-theme-asciinema .fg-4,
+.terminal .asciinema-theme-asciinema .fg-12 {
+  color: var(--term-blue);
+}
+.terminal .asciinema-theme-asciinema .fg-5,
+.terminal .asciinema-theme-asciinema .fg-13 {
+  color: var(--term-magenta);
+}
+.terminal .asciinema-theme-asciinema .fg-6,
+.terminal .asciinema-theme-asciinema .fg-14 {
+  color: var(--term-cyan);
+}
+.terminal .asciinema-theme-asciinema .fg-7,
+.terminal .asciinema-theme-asciinema .fg-15 {
+  color: var(--heading);
+}
+.terminal .asciinema-theme-asciinema .fg-8 {
+  color: var(--term-dim);
+}
+
+/* Docs */
+
+.docs {
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, var(--content));
+  gap: 3rem;
+  justify-content: center;
+  padding: 3rem 1.25rem 4rem;
+  border-top: 1px solid var(--border);
+}
+
+/* a third, empty column the width of the sidebar centres the article under
+   the hero */
+@media (min-width: 82rem) {
+  .docs {
+    grid-template-columns: var(--sidebar) minmax(0, var(--content)) var(--sidebar);
+  }
+}
+
+.sidebar {
+  position: sticky;
+  top: 1.5rem;
+  align-self: start;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+/* Sections listed like the progress display's worker lanes: [1] How it works.
+   The current section is amber, like a running lane. */
+.sidebar ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: lane;
+}
+
+.sidebar li {
+  counter-increment: lane;
+}
+
+.sidebar a {
+  display: block;
+  padding: 0.25rem 0;
+  color: var(--muted);
+}
+
+.sidebar a::before {
+  content: "[" counter(lane) "]";
+  margin-right: 1ch;
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+.sidebar a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.sidebar a[aria-current="true"] {
+  color: var(--accent);
+}
+
+.sidebar a[aria-current="true"]::before {
+  color: var(--heading);
+}
+
+.docs section {
+  margin-bottom: 4.5rem;
+}
+
+.docs section:last-child {
+  margin-bottom: 0;
+}
+
+table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font-size: 0.925rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+td:first-child {
+  white-space: nowrap;
+}
+
+td:first-child code {
+  background: none;
+  padding: 0;
+}
+
+details {
+  margin: 0.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.6rem 1rem;
+}
+
+details[open] {
+  background: var(--bg-raised);
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Copy buttons */
+
+.copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  opacity: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font: 0.75rem var(--mono);
+  padding: 0.2rem 0.5rem;
+}
+
+.code-block:hover .copy,
+.copy:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .copy {
+    opacity: 1;
+  }
+}
+
+.copy:hover {
+  color: var(--text);
+}
+
+/* Footer: drawn like the last line of the progress display, then a prompt */
+
+footer {
+  padding: 2.5rem 1.25rem 3rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.footer-inner {
+  max-width: var(--content);
+  margin: 0 auto;
+}
+
+footer p {
+  margin: 0;
+}
+
+.footer-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5ch;
+}
+
+.footer-line .bracket {
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+
+.footer-line .rule {
+  flex: 1;
+  min-width: 3rem;
+  height: 1px;
+  margin: 0 0.5ch;
+  background: var(--border);
+}
+
+.footer-prompt {
+  margin-top: 0.6rem;
+}
+
+.footer-prompt .prompt {
+  color: var(--accent);
+}
+
+.footer-prompt .cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--text);
+  animation: blink 1.1s infinite;
+}
+
+@keyframes blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-prompt .cursor {
+    animation: none;
+  }
+}
+
+/* Narrow screens */
+
+@media (max-width: 52rem) {
+  .menu-button {
+    display: inline-block;
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 10;
+    background: var(--bg);
+  }
+
+  .docs {
+    display: block;
+    padding-top: 2rem;
+  }
+
+  .sidebar {
+    display: none;
+    position: fixed;
+    top: auto;
+    right: 1rem;
+    bottom: 3.75rem;
+    z-index: 9;
+    padding: 0.75rem 0.5rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  .sidebar.open {
+    display: block;
+  }
+
+  .copy {
+    opacity: 1;
+  }
+
+  /* room for the always-visible copy button above the first line */
+  .code-block pre {
+    padding-top: 1.9rem;
+  }
+
+  :not(pre) > code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* one option per block: name above its effect */
+  thead {
+    display: none;
+  }
+
+  tr,
+  td {
+    display: block;
+  }
+
+  td {
+    padding: 0.2rem 0;
+    border: 0;
+  }
+
+  tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* Hero background: the demo build as a chart, drawn by backgrounds.js */
+
+body {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.bg-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(black calc(100% - 280px), transparent);
+}
+
+/* Body text is dimmed; terms that need to stand out use the brighter
+   heading colour. */
+strong,
+summary {
+  color: var(--heading);
+}
+
+.release {
+  margin: 2rem 0 0.5rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.release + .install {
+  margin-top: 0;
+}

@@ -2,363 +2,630 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-
-    <!-- MVP.css is really good: https://github.com/andybrewer/mvp/ -->
-    <link rel="stylesheet" href="/mvp.css" />
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="A fast monorepo build tool for Javascript, Typescript and more"
+      content="A Yarn 4 plugin that runs package.json scripts across a monorepo in dependency order, in parallel, and skips packages that have not changed."
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@700&family=IBM+Plex+Serif:ital,wght@0,400;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" type="text/css" href="/asciinema-player.css" />
-    <title>
-      yarn.BUILD | A fast monorepo build tool for Javascript, Typescript and
-      more
-    </title>
+    <title>yarn.build | Parallel, dependency-ordered builds for Yarn workspaces</title>
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem("theme") ??
+        (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    </script>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/asciinema-player.css" />
   </head>
 
   <body>
-    <header>
-      <h1 style="color: var(--color); font-size: 4rem; margin: 0.1em">
-        <span style="font-family: var(--font-family); font-weight: 100"
-          >yarn</span
-        ><span
-          style="
-            color: var(--color-secondary);
-            font-size: 0.8em;
-            font-family: var(--font-family-alt);
-          "
-          >.BUILD</span
-        >
-      </h1>
-      <br />
-      <p>
-        <a href="#build" style="font-family: var(--font-family-alt)">BUILD</a>
-        and
-        <a href="#test" style="font-family: var(--font-family-alt)">TEST</a>
-        your local workspaces.<br />
-        It's like Bazel, Buck and Pants <em>but for Yarn</em>.
-      </p>
-      <br />
-      <section id="asciicinema" style="min-height: 220px">
-        <asciinema-player
-          src="/build.cast"
-          cols="99"
-          rows="12"
-          autoplay
-          preload
-          loop
-          idle-time-limit="1"
-        ></asciinema-player>
-      </section>
-      <br />
-      <p><a href="#how">How it works.</a></p>
-    </header>
-    <hr />
     <main>
-      <section id="install">
-        <header>
-          <h2>Install</h2>
-          <p>
-            Run this command in your Yarn project<br />to install (or upgrade
-            to) versions.
-          </p>
-        </header>
-
-        <article style="text-align: center; min-width: 50%">
-          <small style="text-transform: uppercase">Yarn 4</small><br />
-          <input
-            readonly
-            class="code"
-            onclick="this.setSelectionRange(0, this.value.length)"
-            value="yarn plugin import https://yarn.build/latest"
-            style="font-weight: bold; text-shadow: 1px 1px 0 var(--color)"
-          />
-          <br />
-          <p>Or install just the commands you want:</p>
-          <input
-            readonly
-            class="code-subtle"
-            onclick="this.setSelectionRange(0, this.value.length)"
-            value="yarn plugin import https://yarn.build/latest/build"
-          />
-          <input
-            readonly
-            class="code-subtle"
-            onclick="this.setSelectionRange(0, this.value.length)"
-            value="yarn plugin import https://yarn.build/latest/test"
-          />
-
-          <hr />
-
-          <small style="text-transform: uppercase">Yarn 2</small><br />
-          <input
-            readonly
-            class="code-subtle"
-            onclick="this.setSelectionRange(0, this.value.length)"
-            value="yarn plugin import https://yarn.build/v2"
-          />
-        </article>
-      </section>
-      <hr />
-      <section id="about">
-        <header>
-          <h2>What is this?</h2>
-          <p>
-            <a href="https://yarn.build"
-              ><span style="font-family: var(--font-family); font-weight: 100"
-                >yarn</span
-              ><span
-                style="
-                  color: var(--color-secondary);
-                  font-size: 0.8em;
-                  font-family: var(--font-family-alt);
-                "
-                >.BUILD</span
-              ></a
+      <div class="hero">
+        <div class="showcase">
+          <div class="hero-tools">
+            <a
+              class="icon-link"
+              href="https://github.com/ojkelly/yarn.build"
+              aria-label="Source on GitHub"
+              title="Source on GitHub"
             >
-            is a plugin for <a href="https://yarnpkg.com">Yarn v2 and v3</a>
-            <small>(berry)</small>.
-          </p>
-        </header>
-
-        <aside>
-          <h3>Built for Monorepo's</h3>
-          <a href="https://yarn.build"
-            ><span style="font-family: var(--font-family); font-weight: 100"
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            ></a
-          >
-          is designed for monorepo's that use
-          <a href="https://yarnpkg.com/features/workspaces" target="_blank"
-            >yarn workspaces</a
-          >.
-        </aside>
-        <aside>
-          <h3>Uses your Dependency Graph</h3>
-          <a href="https://yarn.build"
-            ><span style="font-family: var(--font-family); font-weight: 100"
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            ></a
-          >
-          uses the dependency graph you have already defined between your local
-          packages.
-        </aside>
-
-        <aside>
-          <h3>Super Fast Builds</h3>
-          With
-          <a href="https://yarn.build"
-            ><span style="font-family: var(--font-family); font-weight: 100"
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            ></a
-          >, builds are run in parallel just like other modern build tools.
-        </aside>
-
-        <aside>
-          <h3>Only Builds What's Changed</h3>
-          <a href="https://yarn.build"
-            ><span style="font-family: var(--font-family); font-weight: 100"
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            ></a
-          >
-          keeps track of whats changed, and will only rebuild packages with
-          changes, that are also dependencies.
-        </aside>
-
-        <aside>
-          <h3>Yarn Plugin</h3>
-          <p>
-            <span
-              style="
-                font-family: var(--font-family);
-                font-weight: 100;
-                color: var(--color);
-              "
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            >
-            is installed as a Yarn plugin. It is vendored with your repository,
-            so that you always have a copy of it.
-          </p>
-        </aside>
-        <aside>
-          <h3>Works with any language</h3>
-          <p>
-            <span
-              style="
-                font-family: var(--font-family);
-                font-weight: 100;
-                color: var(--color);
-              "
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
-            >
-            runs the build command you put in <code>package.json</code>. If you
-            have a polyglot repository you can build your other packages too.
-          </p>
-        </aside>
-      </section>
-
-      <hr />
-      <section id="testimonials">
-        <blockquote>
-          <div
-            style="
-              font-size: 15rem;
-              line-height: 3rem;
-              margin: 4rem auto 0 auto;
-              color: var(--color-accent);
-            "
-          >
-            &ldquo;
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+                />
+              </svg>
+            </a>
+            <button id="theme" class="icon-link" type="button">
+              <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path
+                    d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+                  />
+                </g>
+              </svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+                />
+              </svg>
+            </button>
           </div>
-          &ldquo;This is by far <strong>my favourite way</strong> to build
-          Javascript and Typescript applications.&rdquo;
-          <footer>
-            Owen Kelly,<br />
-            <em>Creator</em>
-            <span
-              style="
-                font-family: var(--font-family);
-                font-weight: 100;
-                color: var(--color);
-              "
-              >yarn</span
-            ><span
-              style="
-                color: var(--color-secondary);
-                font-size: 0.8em;
-                font-family: var(--font-family-alt);
-              "
-              >.BUILD</span
+
+          <h1><span class="prompt">$</span> yarn build</h1>
+          <p class="lede">
+            <span class="wordmark">yarn<b>.build</b></span> is a Yarn 4 plugin
+            that runs the <code>build</code> script of every package in a
+            monorepo, in dependency order. Packages that do not depend on each
+            other build in parallel, up to one per CPU.
+          </p>
+          <p class="lede">
+            A package is skipped when its input files are unchanged since its
+            last successful build. The plugin reads the scripts and metadata
+            already in your <code>package.json</code> files, so there is no
+            configuration to write unless you want
+            <a href="#config">precise control</a>.
+          </p>
+
+          <p class="release">
+            latest
+            <a
+              id="release-link"
+              href="https://github.com/ojkelly/yarn.build/releases/tag/v4.1.8"
+              >v4.1.8</a
             >
-          </footer>
-        </blockquote>
-      </section>
-      <hr />
-      <article id="how">
-        <h2>How it works</h2>
-        <p>
-          <span
-            style="
-              font-family: var(--font-family);
-              font-weight: 100;
-              color: var(--color);
-            "
-            >yarn</span
-          ><span
-            style="
-              color: var(--color-secondary);
-              font-size: 0.8em;
-              font-family: var(--font-family-alt);
-            "
-            >.BUILD</span
+            · <time id="release-date" datetime="2026-12-31">2026-12-31</time>
+          </p>
+          <div class="install" id="install">
+            <code>yarn plugin import https://yarn.build/latest/build</code>
+          </div>
+
+          <div
+            class="terminal"
+            role="img"
+            aria-label="Recording of yarn build building a 98-package monorepo on 16 CPUs"
           >
-          doesn't build anything itself. It keeps track of what has been built,
-          and what order packages need to be built in.
-        </p>
-        <p>
-          When you run <code>yarn build</code> in the directory of a package, it
-          will call the <code>build</code> script in <code>package.json</code>.
-        </p>
-        <p>
-          If you run <code>yarn build</code> from any other directory in your
-          yarn workspaces, your whole project will be built.
-        </p>
-        <p>
-          Or run <code>yarn build path/to/package</code> to build just that
-          package (or packages in that folder), and their dependencies.
-        </p>
-        <p>
-          Because of this, it's easy to integrate into your existing yarn
-          workspaces. And to build packages in languages other than Javascript.
-        </p>
-        <p>
-          At any time you can add <code>--ignore-cache</code> to force a re-run.
-        </p>
-      </article>
-      <hr />
-      <article id="build">
-        <h2>Build</h2>
-        <p>
-          Build a single package (and its dependencies) or all packages in your
-          project.
-        </p>
-        <p>Run <code>yarn build</code></p>
-        <asciinema-player
-          src="/build.cast"
-          cols="99"
-          rows="16"
-          autoplay
-          preload
-          loop
-          idle-time-limit="1"
-        ></asciinema-player>
-      </article>
-      <hr />
-      <article id="test">
-        <h2>Test</h2>
-        <p>Test your packages and their dependencies.</p>
-        <p>
-          Run <code>yarn test</code> in the directory of the package you want to
-          test or run <code>yarn test path/to/package</code>.
-        </p>
-      </article>
-      <hr />
-      <footer>
-        <p style="text-align: center">
-          Made by <a href="https://owenkelly.com.au">Owen Kelly</a> <br />
-          MIT License <br />
-          <a href="https://github.com/ojkelly/yarn.build">Source</a>
-        </p>
-      </footer>
+            <div class="terminal-bar">~/acme</div>
+            <asciinema-player
+              src="/build.cast"
+              cols="100"
+              rows="22"
+              autoplay
+              preload
+              loop
+            ></asciinema-player>
+          </div>
+          <script>
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              const player = document.querySelector("asciinema-player");
+
+              player.removeAttribute("autoplay");
+              player.removeAttribute("loop");
+              player.setAttribute("poster", "npt:0:14");
+            }
+          </script>
+        </div>
+      </div>
+
+      <div class="docs">
+        <button
+          id="menu"
+          class="icon-button menu-button"
+          type="button"
+          aria-controls="sidebar"
+          aria-expanded="false"
+        >
+          sections
+        </button>
+        <aside class="sidebar" id="sidebar" aria-label="Sections">
+          <ol>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#build">yarn build</a></li>
+            <li><a href="#pipelines">Pipeline stages</a></li>
+            <li><a href="#test">yarn test</a></li>
+            <li><a href="#cache">Cache</a></li>
+            <li><a href="#config">Configuration</a></li>
+            <li><a href="#changed">Changed packages</a></li>
+            <li><a href="#otel">OpenTelemetry</a></li>
+            <li><a href="#troubleshooting">Troubleshooting</a></li>
+          </ol>
+        </aside>
+
+        <article>
+          <section id="how">
+            <h2>How it works</h2>
+            <p>
+              <span class="wordmark">yarn<b>.build</b></span> does not compile
+              anything. The plugin reads the dependency graph of your packages
+              and runs each package's script after its dependencies have
+              finished. Packages that do not depend on each other run in
+              parallel, up to one job per CPU.
+            </p>
+            <p>
+              Running <code>yarn build</code> in a package builds that package
+              and its dependencies. Running the command from the project root,
+              or from a directory outside any package, builds every package.
+              Packages that do not define the script are skipped.
+            </p>
+            <h3 id="cycles">Cyclic dependencies</h3>
+            <p>
+              A package cannot depend on itself, directly or through other
+              packages. Only packages that define the script being run are
+              checked for cycles. To break a cycle, give the two tasks different
+              script names, so that the packages in the cycle no longer all
+              define the same script.
+            </p>
+          </section>
+
+          <section id="build">
+            <h2>yarn build</h2>
+            <pre><code class="shell">yarn build                    # this package and its dependencies
+yarn build packages/api       # by path, or by package name
+yarn build "@internal/*"      # globs work; quote them
+yarn build -c build:docker    # run another script in dependency order
+yarn build --exclude-current  # only the dependencies, e.g. before a dev server
+yarn build query              # print this package's dependency graph</code></pre>
+            <table>
+              <thead>
+                <tr>
+                  <th>Option</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>-c, --build-command</code></td>
+                  <td>Script to run in each package. Default: <code>build</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>-A, --all</code></td>
+                  <td>Run every package in the project.</td>
+                </tr>
+                <tr>
+                  <td><code>-r, --ignore-cache</code></td>
+                  <td>Run every selected package, including unchanged ones.</td>
+                </tr>
+                <tr>
+                  <td><code>-m, --max-concurrency</code></td>
+                  <td>
+                    Maximum number of jobs at once. Default: the number of
+                    logical CPUs.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--continue-on-error</code></td>
+                  <td>
+                    Keep running other packages after one fails. Default: the
+                    opposite of <code>bail</code> in
+                    <code>.yarnbuildrc.yml</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--fail-fast</code></td>
+                  <td>When one package fails, stop the jobs still running.</td>
+                </tr>
+                <tr>
+                  <td><code>--exclude</code></td>
+                  <td>
+                    Leave out packages by name or path glob. Can be given more
+                    than once.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--exclude-current</code></td>
+                  <td>
+                    Run the script in this package's dependencies, but not in
+                    this package.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--only-current</code></td>
+                  <td>
+                    Run only this package, without its dependencies. Has no
+                    effect at the project root.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--ignore-dependencies</code></td>
+                  <td>
+                    Run the selected packages without adding or waiting for
+                    their dependencies.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--changes</code></td>
+                  <td>
+                    Run only packages changed in the last commit or in
+                    uncommitted files. See
+                    <a href="#changed">Changed packages</a>.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--since &lt;commit&gt;</code></td>
+                  <td>Run only packages changed after <code>&lt;commit&gt;</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>--since-branch &lt;branch&gt;</code></td>
+                  <td>Run only packages that differ from <code>&lt;branch&gt;</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>-d, --dry-run</code></td>
+                  <td>Print what would run, without running it.</td>
+                </tr>
+                <tr>
+                  <td><code>-v, --verbose</code></td>
+                  <td>Verbose output, including skipped and excluded packages.</td>
+                </tr>
+                <tr>
+                  <td><code>--json</code></td>
+                  <td>Write the output as NDJSON.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              Excluding a package that another selected package depends on can
+              make the build fail.
+            </p>
+            <p>
+              <code>yarn build query</code> prints the current package's
+              dependency graph, following the same <code>dependencies</code> and
+              <code>devDependencies</code> as <code>yarn build</code>. Cycles are
+              marked. Cache state is not shown.
+            </p>
+          </section>
+
+          <section id="pipelines">
+            <h2>Pipeline stages</h2>
+            <p>
+              <code>yarn build -c &lt;script&gt;</code> runs any script across
+              the monorepo with the same dependency order, parallelism, failure
+              handling and cache as <code>build</code>. Packages without
+              <code>&lt;script&gt;</code> are skipped and left out of the dependency graph, so
+              nothing waits on them or on dependencies reached only through
+              them. Each script name can serve as one stage of a CI or release
+              pipeline.
+            </p>
+            <h3>Why use stages</h3>
+            <p>
+              Release steps in a monorepo often depend on each other in the
+              same way builds do. A base Docker image has to be built before the
+              images that start from it. A shared schema or client library has
+              to be published before the services that pin it. Infrastructure
+              has to be deployed before the applications that run on it.
+            </p>
+            <p>
+              An order written by hand in CI configuration has to be updated
+              whenever a package is added or a dependency changes. With each
+              stage defined as a script, the order is implied by the
+              dependencies already in each <code>package.json</code>. No stage
+              hard-codes which package runs before which, so adding a package or
+              a dependency needs no change to the pipeline.
+            </p>
+            <p>
+              Stages also split CI into separate steps, such as build, then
+              test, then upload, then deploy. Each step is one command that runs
+              across every package defining it, and it finishes before the next
+              step starts.
+            </p>
+            <h3>Define a stage</h3>
+            <p>
+              A package takes part in a stage by defining
+              <code>&lt;script&gt;</code>. Packages without it are skipped:
+            </p>
+            <pre><code class="json">{
+  "name": "@acme/api",
+  "dependencies": {
+    "@acme/base-image": "workspace:^"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "build:docker": "docker build -t acme/api .",
+    "docker:upload": "docker push acme/api",
+    "deploy": "./deploy.sh"
+  }
+}</code></pre>
+            <p>The CI pipeline then runs one command per stage:</p>
+            <pre><code class="shell">yarn build                   # compile
+yarn build -c test           # test
+yarn build -c build:docker   # build images, base images first
+yarn build -c docker:upload  # push images
+yarn build -c deploy         # deploy services</code></pre>
+            <p>
+              Add <code>--since-branch main</code> to a stage to run it only for
+              packages changed on the branch and the packages that depend on
+              them.
+            </p>
+            <h3>Stage rules</h3>
+            <ul>
+              <li>
+                A package waits only for direct dependencies that also define
+                <code>&lt;script&gt;</code>. A dependency without
+                <code>&lt;script&gt;</code> is skipped, and its
+                own dependencies are not followed. For example, if
+                <code>api</code> depends on <code>lib</code>, <code>lib</code>
+                depends on <code>base-image</code>, and <code>lib</code> has no
+                <code>build:docker</code> script, the <code>api</code> image does
+                not wait for <code>base-image</code>. Add
+                <code>base-image</code> to the dependencies of <code>api</code>
+                when the order matters.
+              </li>
+              <li>
+                Each script name has its own cache entries. On a machine that
+                keeps <code>.yarn/local-build-cache.json</code>, a stage skips
+                packages whose inputs are unchanged since that stage last
+                succeeded. A fresh CI checkout runs every package.
+              </li>
+              <li>
+                Cycles are checked per script. See
+                <a href="#cycles">Cyclic dependencies</a>.
+              </li>
+            </ul>
+          </section>
+
+          <section id="test">
+            <h2>yarn test</h2>
+            <p><code>yarn test</code> is a separate plugin:</p>
+            <pre><code class="shell">yarn plugin import https://yarn.build/latest/test</code></pre>
+            <p>
+              The test plugin is unnecessary if your test runner already runs
+              every package's tests with its own concurrency, as Vitest does with
+              projects. One run from the root is faster than one run per
+              package.
+            </p>
+            <p>
+              In a package, <code>yarn test</code> runs that package's
+              <code>test</code> script only; dependencies are not tested. From
+              the project root, every package is tested.
+            </p>
+            <p>
+              <code>yarn test</code> accepts the same options as
+              <code>yarn build</code>, with two differences:
+              <code>-c, --command</code> selects the script (default
+              <code>test</code>), and <code>--only-current</code> is on by
+              default.
+            </p>
+          </section>
+
+          <section id="cache">
+            <h2>Cache</h2>
+            <p>
+              After a successful run,
+              <span class="wordmark">yarn<b>.build</b></span> stores a hash of
+              each package's input files in
+              <code>.yarn/local-build-cache.json</code>. The hash covers each
+              file's path, size and modification time; file contents are not
+              read. The next run skips a package when its hash is unchanged, its
+              output paths exist, and none of its dependencies ran.
+            </p>
+            <p>
+              By default, the input is every file in the package except its
+              output paths. Output paths come from:
+            </p>
+            <ol>
+              <li><code>yarn.build.output</code> in <code>package.json</code>.</li>
+              <li>
+                Otherwise, the first of these <code>package.json</code> fields
+                that is set: <code>bin</code>, <code>directories.bin</code>,
+                <code>files</code>, <code>main</code>.
+              </li>
+              <li>
+                <code>compilerOptions.outDir</code> from
+                <code>tsconfig.json</code>. Its <code>include</code> paths are
+                added to the input; its <code>exclude</code> paths and an
+                incremental build's <code>.tsbuildinfo</code> file are left out.
+              </li>
+              <li>
+                If none of these gives an output path,
+                <code>folders.output</code> from
+                <a href="#config"><code>.yarnbuildrc.yml</code></a>.
+              </li>
+            </ol>
+          </section>
+
+          <section id="config">
+            <h2>Configuration</h2>
+            <h3>Per package: <code>package.json</code></h3>
+            <p>
+              Set <code>input</code> and <code>output</code> to override the
+              <a href="#cache">default paths</a>. Each takes a path or a list of
+              paths.
+            </p>
+            <pre><code class="json">{
+  "scripts": {
+    "build": "tsc --outDir dist"
+  },
+  "yarn.build": {
+    "input": ".",
+    "output": "dist",
+    "tsconfig": "tsconfig.build.json"
+  }
+}</code></pre>
+            <table>
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>input</code></td>
+                  <td>Paths whose changes trigger a rebuild. Default: the package root.</td>
+                </tr>
+                <tr>
+                  <td><code>output</code></td>
+                  <td>Paths the script writes. They are left out of the input.</td>
+                </tr>
+                <tr>
+                  <td><code>tsconfig</code></td>
+                  <td>
+                    TypeScript configuration to read paths from. Default:
+                    <code>tsconfig.json</code>.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>Per project: <code>.yarnbuildrc.yml</code></h3>
+            <p>
+              Place <code>.yarnbuildrc.yml</code> in the project root. Every key
+              is optional. A file that does not match this shape is ignored with
+              a warning.
+            </p>
+            <pre><code class="yaml">folders:
+  input: .      # default input for every package
+  output: dist  # default output when none is found
+bail: true      # stop on the first error
+exclude:        # always leave out these packages, by name or path glob
+  - packages/legacy/*
+  - "@internal/experimental-*"</code></pre>
+            <p>
+              <code>exclude</code> is added to any <code>--exclude</code> given
+              on the command line. These patterns are ignored when only the
+              current package runs, which is the default for
+              <code>yarn test</code> inside a package.
+            </p>
+          </section>
+
+          <section id="changed">
+            <h2>Changed packages</h2>
+            <p>
+              <code>--changes</code>, <code>--since-branch</code> and
+              <code>--since</code> ask git which files changed and run only the
+              packages affected. Each package with a changed file runs, along
+              with every package
+              that depends on it. Files outside any package count as changes to
+              the root package. This works the same on your machine and in CI.
+            </p>
+            <p>
+              The cache still applies, so add <code>-r</code> if every affected
+              package should run. If git fails, the command stops with a
+              non-zero exit code.
+            </p>
+            <table>
+              <tbody>
+                <tr>
+                  <td><code>--changes</code></td>
+                  <td>
+                    Files changed in the last commit or not yet committed,
+                    including new files git does not ignore
+                    (<code>git diff HEAD~1</code>). Needs at least two commits.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>--since-branch main</code></td>
+                  <td>Files that differ between the current branch and <code>main</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>--since &lt;commit&gt;</code></td>
+                  <td>
+                    Files changed in commits after <code>&lt;commit&gt;</code>.
+                    Uncommitted changes are not included.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section id="otel">
+            <h2>OpenTelemetry</h2>
+            <p>
+              <code>yarn build</code> and <code>yarn test</code> can send traces
+              to an OpenTelemetry collector over OTLP/HTTP. gRPC is not
+              supported.
+            </p>
+            <pre><code class="yaml">receivers:
+  otlp:
+    protocols:
+      http: # defaults to port 4318</code></pre>
+            <p>
+              Traces are sent only when
+              <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> or
+              <code>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</code> is set, for example
+              <code>OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318</code>.
+              <code>OTEL_SDK_DISABLED=true</code> turns sending off. If the
+              collector cannot be reached,
+              <span class="wordmark">yarn<b>.build</b></span> waits at most
+              about 2 seconds for it before exiting.
+            </p>
+          </section>
+
+          <section id="troubleshooting">
+            <h2>Troubleshooting</h2>
+            <details>
+              <summary>My builds are never cached</summary>
+              <p>
+                A package whose input changes during a run is not cached. Check
+                that the build script does not write to its input paths; some
+                tools rewrite files such as <code>tsconfig.json</code>. Set
+                <code>yarn.build.input</code> and <code>output</code> to keep
+                generated files out of the input.
+              </p>
+            </details>
+            <details>
+              <summary>Output is garbled in CI logs</summary>
+              <p>
+                <span class="wordmark">yarn<b>.build</b></span> prints plain
+                line-by-line output instead of the live progress display when
+                <code>is-ci</code> detects a CI environment, when stdout is not a
+                TTY, or when <code>CLAUDE_CODE=1</code> is set. If your CI is
+                not detected, set <code>CI=true</code>:
+              </p>
+              <pre><code class="shell">CI=true yarn build</code></pre>
+              <p>
+                In Docker or BuildKit, use <code>env</code> to set
+                <code>CI</code> for this command without setting it for the
+                whole container
+                (<a href="https://github.com/ojkelly/yarn.build/issues/5#issuecomment-888166665">issue #5</a>):
+              </p>
+              <pre><code class="shell">RUN env CI=true yarn build</code></pre>
+            </details>
+            <details>
+              <summary>Upgrading from a plugin installed under @ojkelly</summary>
+              <p>
+                The plugin now installs under the <code>@yarn.build</code>
+                namespace. If <code>.yarnrc.yml</code> lists both, remove the
+                old entry:
+              </p>
+              <pre><code class="yaml">plugins:
+  - checksum: ...                                 # remove this entry
+    path: .yarn/plugins/@ojkelly/plugin-all.cjs
+    spec: 'https://yarn.build/latest'
+  - checksum: ...
+    path: .yarn/plugins/@yarn.build/yarn-plugin-all.cjs
+    spec: 'https://yarn.build/latest'</code></pre>
+            </details>
+          </section>
+        </article>
+      </div>
     </main>
+
+    <footer>
+      <div class="footer-inner">
+        <p class="footer-line">
+          <span class="bracket">[</span>
+          <span
+            >MIT License · <a href="https://github.com/ojkelly/yarn.build">source</a> · made
+            by <a href="https://owenkelly.com.au">Owen Kelly</a></span
+          >
+          <span class="bracket">]</span>
+          <span class="rule" aria-hidden="true"></span>
+          <span class="bracket">[</span>
+          <span class="wordmark">yarn<b>.build</b></span>
+          <span class="bracket">]</span>
+        </p>
+        <p class="footer-prompt" aria-hidden="true">
+          <span class="prompt">$</span> <span class="cursor"></span>
+        </p>
+      </div>
+    </footer>
+
     <script src="/asciinema-player.js"></script>
+    <script src="/site.js"></script>
+    <script src="/backgrounds.js"></script>
   </body>
 </html>
